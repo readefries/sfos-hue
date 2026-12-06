@@ -10,6 +10,7 @@
 #include "localgroups.h"
 #include "hueresourcestore.h"
 #include "mqttclient.h"
+#include "mqttschedules.h"
 #include "zigbee2mqtt.h"
 
 #include <QDateTime>
@@ -67,6 +68,7 @@ HueClient::HueClient(const QString &settingsPath, QObject *parent)
     , m_pairing(new HuePairing(m_nam, this))
     , m_mqtt(new MqttClient(this))
     , m_zigbee(new Zigbee2Mqtt(m_mqtt, m_store, this))
+    , m_schedules(new MqttSchedules(m_mqtt, m_zigbee, this))
     , m_local(new LocalGroups(m_settings, m_store, this))
 {
     connect(m_mqtt, &MqttClient::stateChanged, this, [this](MqttClient::State state) {
@@ -118,6 +120,11 @@ HueClient::HueClient(const QString &settingsPath, QObject *parent)
         emit configuredChanged();
         emit paired();
     });
+
+    connect(this, &HueClient::configuredChanged, this, &HueClient::usableChanged);
+    connect(this, &HueClient::mqttConfigChanged, this, &HueClient::usableChanged);
+    connect(this, &HueClient::stateChanged, this, &HueClient::onlineChanged);
+    connect(this, &HueClient::mqttStateChanged, this, &HueClient::onlineChanged);
 
     m_local->apply();
     applyConfig();
@@ -256,9 +263,11 @@ void HueClient::command(const QString &target, const QJsonObject &body, const QJ
     if (type.isEmpty())
         return;
     if (HueResourceStore::sourceOf(id) == Zigbee2Mqtt::Source) {
-        // Only light commands; it updates the store itself, with only what the light can do.
+        // Lights and groups; it updates the store itself, with only what they can do.
         if (type == QLatin1String("light"))
             m_zigbee->command(id, body);
+        else if (type == QLatin1String("grouped_light"))
+            m_zigbee->groupCommand(id, body);
         return;
     }
     if (!HueResourceStore::sourceOf(id).isEmpty())
@@ -278,6 +287,9 @@ void HueClient::lightCommand(const QString &target, const QJsonObject &body, con
         const QString groupedLight = m_store->groupedLightOf(target);
         if (!groupedLight.isEmpty())
             command(groupedLight, body, optimistic);
+        // zigbee2mqtt's group takes it all in one message.
+        if (HueResourceStore::sourceOf(target) == Zigbee2Mqtt::Source)
+            return;
         // Dimming doesn't switch on lights that only switch (as the slider of a room with a
         // dimmable lamp and an on/off switch would otherwise do).
         const bool dimming = body.contains(QStringLiteral("dimming"));
@@ -846,6 +858,7 @@ void HueClient::applyMqttConfig()
     m_mqtt->stop();
     m_mqtt->clearSubscriptions();
     m_zigbee->clear();
+    m_schedules->clear();
     m_mqttError.clear();
     MqttConfig config;
     config.host = mqttHost();

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "zigbee2mqtt.h"
 
+#include "huejson.h"
 #include "hueresourcestore.h"
 #include "mqttclient.h"
 
@@ -82,60 +83,141 @@ void Zigbee2Mqtt::clear()
     m_motionChanged.clear();
     m_bridgeOnline = true;
     m_pending.clear();
+    m_groupList = QJsonArray();
+    m_groups.clear();
     m_flushTimer.stop();
     m_store->clear(Source);
+}
+
+QJsonObject Zigbee2Mqtt::setFor(const Light &light, const QJsonObject &body, QString *colorMode) const
+{
+    auto property = [&light](const char *name) {
+        return light.properties.value(QString::fromLatin1(name)).toString();
+    };
+    QJsonObject set;
+    const QJsonValue on = body.value(QStringLiteral("on")).toObject().value(QStringLiteral("on"));
+    if (on.isBool())
+        set.insert(property("state"), on.toBool() ? QStringLiteral("ON") : QStringLiteral("OFF"));
+    const QJsonValue brightness = body.value(QStringLiteral("dimming")).toObject().value(QStringLiteral("brightness"));
+    if (brightness.isDouble() && !property("brightness").isEmpty()) {
+        set.insert(property("brightness"),
+                   qBound(1, qRound(brightness.toDouble() * light.brightnessMax / 100.0), light.brightnessMax));
+    }
+    const QJsonValue mirek = body.value(QStringLiteral("color_temperature")).toObject().value(QStringLiteral("mirek"));
+    if (mirek.isDouble() && !property("color_temp").isEmpty()) {
+        set.insert(property("color_temp"), qBound(light.mirekMin, mirek.toInt(), light.mirekMax));
+        if (colorMode)
+            *colorMode = QStringLiteral("color_temp");
+    }
+    const QJsonObject xy = body.value(QStringLiteral("color")).toObject().value(QStringLiteral("xy")).toObject();
+    if (!xy.isEmpty() && !property("color").isEmpty()) {
+        set.insert(property("color"), xy);
+        if (colorMode)
+            *colorMode = QStringLiteral("xy");
+    }
+    return set;
+}
+
+const Zigbee2Mqtt::Light *Zigbee2Mqtt::findLight(const QString &lightId, const Device **device) const
+{
+    for (const Device &d : m_devices) {
+        for (const Light &light : d.lights) {
+            if (light.id == lightId) {
+                if (device)
+                    *device = &d;
+                return &light;
+            }
+        }
+    }
+    return nullptr;
+}
+
+void Zigbee2Mqtt::queue(const QString &name, const QJsonObject &set)
+{
+    QJsonObject &pending = m_pending[name];
+    for (auto it = set.constBegin(); it != set.constEnd(); ++it)
+        pending.insert(it.key(), it.value());
+    if (!m_flushTimer.isActive())
+        flush();
 }
 
 void Zigbee2Mqtt::command(const QString &lightId, const QJsonObject &body)
 {
     if (m_mqtt->state() != MqttClient::Connected)
         return;
-    for (const Device &device : m_devices) {
-        for (const Light &light : device.lights) {
-            if (light.id != lightId)
-                continue;
-            auto property = [&light](const char *name) {
-                return light.properties.value(QString::fromLatin1(name)).toString();
-            };
-            QJsonObject set;
-            const QJsonValue on = body.value(QStringLiteral("on")).toObject().value(QStringLiteral("on"));
-            if (on.isBool())
-                set.insert(property("state"), on.toBool() ? QStringLiteral("ON") : QStringLiteral("OFF"));
-            const QJsonValue brightness = body.value(QStringLiteral("dimming")).toObject().value(QStringLiteral("brightness"));
-            if (brightness.isDouble() && !property("brightness").isEmpty()) {
-                set.insert(property("brightness"),
-                           qBound(1, qRound(brightness.toDouble() * light.brightnessMax / 100.0), light.brightnessMax));
-            }
-            const QJsonValue mirek = body.value(QStringLiteral("color_temperature")).toObject().value(QStringLiteral("mirek"));
-            QString colorMode;
-            if (mirek.isDouble() && !property("color_temp").isEmpty()) {
-                set.insert(property("color_temp"), qBound(light.mirekMin, mirek.toInt(), light.mirekMax));
-                colorMode = QStringLiteral("color_temp");
-            }
-            const QJsonObject xy = body.value(QStringLiteral("color")).toObject().value(QStringLiteral("xy")).toObject();
-            if (!xy.isEmpty() && !property("color").isEmpty()) {
-                set.insert(property("color"), xy);
-                colorMode = QStringLiteral("xy");
-            }
-            if (set.isEmpty())
-                return;
+    const Device *device = nullptr;
+    const Light *light = findLight(lightId, &device);
+    if (!light)
+        return;
+    QString colorMode;
+    const QJsonObject set = setFor(*light, body, &colorMode);
+    if (set.isEmpty())
+        return;
 
-            // The device reports its state after it changed; until then, assume it did.
-            QJsonObject &state = m_states[device.name];
-            for (auto it = set.constBegin(); it != set.constEnd(); ++it)
+    // The device reports its state after it changed; until then, assume it did.
+    QJsonObject &state = m_states[device->name];
+    for (auto it = set.constBegin(); it != set.constEnd(); ++it)
+        state.insert(it.key(), it.value());
+    if (!colorMode.isEmpty())
+        state.insert(QStringLiteral("color_mode"), colorMode);
+    updateDevice(*device);
+    queue(device->name, set);
+}
+
+void Zigbee2Mqtt::groupCommand(const QString &groupedLightId, const QJsonObject &body)
+{
+    if (m_mqtt->state() != MqttClient::Connected)
+        return;
+    for (const Group &group : m_groups) {
+        if (groupedLightId != group.id + QStringLiteral(":grouped_light"))
+            continue;
+        QJsonObject set;
+        for (const QString &lightId : group.lights) {
+            const Device *device = nullptr;
+            const Light *light = findLight(lightId, &device);
+            if (!light)
+                continue;
+            QString colorMode;
+            const QJsonObject own = setFor(*light, body, &colorMode);
+            if (own.isEmpty())
+                continue;
+            QJsonObject &state = m_states[device->name];
+            for (auto it = own.constBegin(); it != own.constEnd(); ++it)
                 state.insert(it.key(), it.value());
             if (!colorMode.isEmpty())
                 state.insert(QStringLiteral("color_mode"), colorMode);
-            updateDevice(device);
-
-            QJsonObject &pending = m_pending[device.name];
-            for (auto it = set.constBegin(); it != set.constEnd(); ++it)
-                pending.insert(it.key(), it.value());
-            if (!m_flushTimer.isActive())
-                flush();
-            return;
+            // zigbee2mqtt takes the usual property names for the group as a whole.
+            if (set.isEmpty()) {
+                Light generic = *light;
+                generic.properties = QJsonObject();
+                for (const char *key : {"state", "brightness", "color_temp", "color"}) {
+                    if (light->properties.contains(QString::fromLatin1(key)))
+                        generic.properties.insert(QString::fromLatin1(key), QString::fromLatin1(key));
+                }
+                set = setFor(generic, body, nullptr);
+            }
         }
+        if (set.isEmpty())
+            return;
+        updateGroups();
+        for (const Device &device : m_devices)
+            updateDevice(device);
+        queue(group.name, set);
+        return;
     }
+}
+
+QStringList Zigbee2Mqtt::targetNames() const
+{
+    QStringList names;
+    for (const Device &device : m_devices) {
+        if (!device.lights.isEmpty())
+            names.append(device.name);
+    }
+    for (const Group &group : m_groups)
+        names.append(group.name);
+    names.sort(Qt::CaseInsensitive);
+    return names;
 }
 
 void Zigbee2Mqtt::flush()
@@ -171,6 +253,10 @@ void Zigbee2Mqtt::handleMessage(const QString &topic, const QByteArray &payload)
     if (rest == QLatin1String("bridge/state")) {
         m_bridgeOnline = stateOf(payload) != QLatin1String("offline");
         publishAll();
+        return;
+    }
+    if (rest == QLatin1String("bridge/groups")) {
+        setGroups(QJsonDocument::fromJson(payload).array());
         return;
     }
     if (rest.startsWith(QLatin1String("bridge/")))
@@ -267,13 +353,110 @@ void Zigbee2Mqtt::setDevices(const QJsonArray &devices)
             m_states.remove(name);
     }
 
+    rebuild();
+    requestStates();
+}
+
+void Zigbee2Mqtt::setGroups(const QJsonArray &groups)
+{
+    m_groupList = groups;
+    rebuild();
+}
+
+// Devices and groups go into the store together, as they replace each other's source.
+void Zigbee2Mqtt::rebuild()
+{
+    m_groups.clear();
+    for (const QJsonValue &value : m_groupList) {
+        const QJsonObject obj = value.toObject();
+        Group group;
+        group.id = QStringLiteral("z2m:group:") + QString::number(obj.value(QStringLiteral("id")).toInt());
+        group.name = obj.value(QStringLiteral("friendly_name")).toString();
+        for (const QJsonValue &memberValue : obj.value(QStringLiteral("members")).toArray()) {
+            const QJsonObject member = memberValue.toObject();
+            const QString ieee = member.value(QStringLiteral("ieee_address")).toString();
+            for (const Device &device : m_devices) {
+                if (device.ieee != ieee)
+                    continue;
+                group.ieees.append(ieee);
+                for (const Light &light : device.lights) {
+                    const QJsonValue endpoint = member.value(QStringLiteral("endpoint"));
+                    // Endpoints are named for switches with channels, numbered in groups.
+                    if (device.lights.size() > 1 && endpoint.isString() && !light.endpoint.isEmpty()
+                            && light.endpoint != endpoint.toString()) {
+                        continue;
+                    }
+                    if (!group.lights.contains(light.id))
+                        group.lights.append(light.id);
+                }
+            }
+        }
+        if (!group.name.isEmpty() && !group.lights.isEmpty())
+            m_groups.append(group);
+    }
+
     QJsonArray resources;
     for (const Device &device : m_devices) {
         for (const QJsonObject &resource : resourcesOf(device))
             resources.append(resource);
     }
     m_store->reset(resources, Source);
-    requestStates();
+    // Their state comes from their lights, so they follow.
+    updateGroups();
+}
+
+QList<QJsonObject> Zigbee2Mqtt::resourcesOf(const Group &group) const
+{
+    // On if any light is, as bright as the lit ones on average.
+    bool on = false;
+    double brightness = 0;
+    int lit = 0;
+    QJsonArray children;
+    for (const QString &lightId : group.lights) {
+        children.append(ref(lightId, kLight));
+        const QJsonObject light = m_store->resource(lightId);
+        if (!HueJson::at(light, {QStringLiteral("on"), QStringLiteral("on")}).toBool())
+            continue;
+        on = true;
+        const QJsonValue value = HueJson::at(light, {QStringLiteral("dimming"), QStringLiteral("brightness")});
+        if (value.isDouble()) {
+            brightness += value.toDouble();
+            ++lit;
+        }
+    }
+    const QString groupedId = group.id + QStringLiteral(":grouped_light");
+
+    QJsonObject metadata;
+    metadata.insert(QStringLiteral("name"), QString(group.name).replace(QLatin1Char('_'), QLatin1Char(' ')));
+    metadata.insert(QStringLiteral("archetype"), QStringLiteral("other"));
+    QJsonObject room;
+    room.insert(QStringLiteral("id"), group.id);
+    room.insert(QStringLiteral("type"), QStringLiteral("room"));
+    room.insert(QStringLiteral("metadata"), metadata);
+    room.insert(QStringLiteral("children"), children);
+    QJsonArray services;
+    services.append(ref(groupedId, QStringLiteral("grouped_light")));
+    room.insert(QStringLiteral("services"), services);
+
+    QJsonObject grouped;
+    grouped.insert(QStringLiteral("id"), groupedId);
+    grouped.insert(QStringLiteral("type"), QStringLiteral("grouped_light"));
+    grouped.insert(QStringLiteral("owner"), ref(group.id, QStringLiteral("room")));
+    grouped.insert(QStringLiteral("on"), object(QStringLiteral("on"), on));
+    grouped.insert(QStringLiteral("dimming"), object(QStringLiteral("brightness"),
+                                                     lit > 0 ? brightness / lit : 0.0));
+    return {room, grouped};
+}
+
+void Zigbee2Mqtt::updateGroups()
+{
+    for (const Group &group : m_groups) {
+        for (const QJsonObject &resource : resourcesOf(group)) {
+            const QString id = resource.value(QStringLiteral("id")).toString();
+            if (m_store->resource(id) != resource)
+                m_store->add(resource);
+        }
+    }
 }
 
 void Zigbee2Mqtt::requestStates()
@@ -305,6 +488,7 @@ void Zigbee2Mqtt::updateDevice(const Device &device)
         if (m_store->resource(id) != resource)
             m_store->add(resource);
     }
+    updateGroups();
 }
 
 void Zigbee2Mqtt::publishAll()

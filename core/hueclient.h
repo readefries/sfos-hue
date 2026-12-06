@@ -6,6 +6,7 @@
 // Not just declared: Qt 6 wants the types of pointer properties complete.
 #include "huediscovery.h"
 #include "hueresourcestore.h"
+#include "mqttschedules.h"
 
 #include <QColor>
 #include <QJsonArray>
@@ -34,6 +35,10 @@ class HueClient : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(bool configured READ isConfigured NOTIFY configuredChanged)
+    // Something to show lights from: a bridge, an MQTT broker, or both. Either is optional.
+    Q_PROPERTY(bool usable READ isUsable NOTIFY usableChanged)
+    // Whether the bridge or the broker is connected.
+    Q_PROPERTY(bool online READ isOnline NOTIFY onlineChanged)
     Q_PROPERTY(State state READ state NOTIFY stateChanged)
     Q_PROPERTY(QString bridgeName READ bridgeName NOTIFY configuredChanged)
     Q_PROPERTY(QString bridgeHost READ bridgeHost NOTIFY configuredChanged)
@@ -49,6 +54,8 @@ class HueClient : public QObject
     // "group" (switch a room or zone on or off) or "scene".
     Q_PROPERTY(QVariantList coverActions READ coverActions NOTIFY coverActionsChanged)
     // zigbee2mqtt, through an MQTT broker; its devices join the bridge's in `store`.
+    // The light schedules on the broker (automations/schedules).
+    Q_PROPERTY(MqttSchedules *schedules READ schedules CONSTANT)
     Q_PROPERTY(bool mqttConfigured READ isMqttConfigured NOTIFY mqttConfigChanged)
     Q_PROPERTY(QString mqttHost READ mqttHost NOTIFY mqttConfigChanged)
     Q_PROPERTY(int mqttPort READ mqttPort NOTIFY mqttConfigChanged)
@@ -88,6 +95,8 @@ public:
     ~HueClient() override;
 
     bool isConfigured() const;
+    bool isUsable() const { return isConfigured() || isMqttConfigured(); }
+    bool isOnline() const { return m_state == Connected || mqttState() == MqttConnected; }
     State state() const { return m_state; }
     QString bridgeName() const;
     QString bridgeHost() const;
@@ -169,6 +178,7 @@ public:
     MqttState mqttState() const;
     QString mqttError() const { return m_mqttError; }
     Zigbee2Mqtt *zigbee() const { return m_zigbee; }
+    MqttSchedules *schedules() const { return m_schedules; }
     MqttClient *mqtt() const { return m_mqtt; }
     // An empty password keeps the one there is (if the user stays the same).
     Q_INVOKABLE void setMqttConfig(const QString &host, int port, const QString &user,
@@ -182,6 +192,8 @@ public slots:
 
 signals:
     void configuredChanged();
+    void usableChanged();
+    void onlineChanged();
     void stateChanged();
     void lastErrorChanged();
     void pairingChanged();
@@ -215,6 +227,7 @@ private:
     HuePairing *m_pairing;
     MqttClient *m_mqtt;
     Zigbee2Mqtt *m_zigbee;
+    MqttSchedules *m_schedules;
     LocalGroups *m_local;
     QString m_mqttError;
     State m_state = NotConfigured;

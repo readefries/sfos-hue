@@ -37,6 +37,15 @@ Page {
 
     Component.onCompleted: hue.discovery.start()
 
+    // The bridge is optional: a broker alone will do.
+    Connections {
+        target: hue
+        onUsableChanged: {
+            if (hue.usable)
+                pageStack.replaceAbove(null, Qt.resolvedUrl("RoomsPage.qml"))
+        }
+    }
+
     Connections {
         target: hue.discovery
         onProbeFinished: {
@@ -57,6 +66,10 @@ Page {
 
         PullDownMenu {
             busy: hue.discovery.running
+            MenuItem {
+                text: qsTr("Only use Zigbee2MQTT")
+                onClicked: pageStack.push(Qt.resolvedUrl("MqttDialog.qml"))
+            }
             MenuItem {
                 text: qsTr("Search again")
                 onClicked: hue.discovery.start()
