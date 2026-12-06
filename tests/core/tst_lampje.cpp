@@ -14,6 +14,7 @@
 #include "hueresourcestore.h"
 #include "huessestream.h"
 #include "mqttclient.h"
+#include "mqttschedules.h"
 #include "zigbee2mqtt.h"
 
 #include <QElapsedTimer>
@@ -374,6 +375,101 @@ private slots:
         client.forgetMqtt();
         QCOMPARE(client.mqttState(), HueClient::MqttOff);
         QVERIFY(!store->contains(strip));
+    }
+
+    void zigbeeGroups()
+    {
+        FakeMqttBroker broker;
+        broker.retained.insert(QStringLiteral("zigbee2mqtt/bridge/devices"),
+                               FakeMqttBroker::fixture("z2m-devices.json"));
+        broker.retained.insert(QStringLiteral("zigbee2mqtt/bridge/groups"), QByteArray(R"([
+            {"id": 1, "friendly_name": "Living_room", "members": [
+                {"ieee_address": "0x0000000000000001", "endpoint": 11},
+                {"ieee_address": "0x0000000000000002", "endpoint": "right"}]},
+            {"id": 2, "friendly_name": "Empty", "members": []}])"));
+        QTemporaryDir dir;
+        HueClient client(dir.path() + QStringLiteral("/lampje.conf"));
+        client.zigbee()->setThrottle(200);
+        client.setMqttConfig(QStringLiteral("127.0.0.1"), broker.serverPort(), QStringLiteral("lampje"),
+                             QStringLiteral("secret"), QStringLiteral("zigbee2mqtt/"));
+        HueResourceStore *store = client.store();
+        const QString group = QStringLiteral("z2m:group:1");
+        const QString strip = QStringLiteral("z2m:0x0000000000000001:light");
+        const QString hallRight = QStringLiteral("z2m:0x0000000000000002:light:right");
+        QTRY_VERIFY(store->contains(group));
+        QCOMPARE(store->type(group), QStringLiteral("room"));
+        QCOMPARE(store->name(group), QStringLiteral("Living room"));
+        QVERIFY(!store->contains(QStringLiteral("z2m:group:2")));
+        QCOMPARE(store->lightsOf(group), QStringList({strip, hallRight}));
+        const QString grouped = store->groupedLightOf(group);
+        QCOMPARE(grouped, QStringLiteral("z2m:group:1:grouped_light"));
+        QVERIFY(!at(store->resource(grouped), "on", "on").toBool());
+
+        // One message for the group; its lights follow right away.
+        client.setBrightness(group, 50);
+        QVERIFY(at(store->resource(grouped), "on", "on").toBool());
+        QVERIFY(at(store->resource(strip), "on", "on").toBool());
+        QVERIFY(at(store->resource(hallRight), "on", "on").toBool());
+        QTRY_COMPARE(broker.publishedTo(QStringLiteral("zigbee2mqtt/Living_room/set")).size(), 1);
+        QVERIFY(broker.publishedTo(QStringLiteral("zigbee2mqtt/strip/set")).isEmpty());
+        QVERIFY(broker.publishedTo(QStringLiteral("zigbee2mqtt/hall/set")).isEmpty());
+        const QJsonObject set = QJsonDocument::fromJson(
+                    broker.publishedTo(QStringLiteral("zigbee2mqtt/Living_room/set")).first().payload).object();
+        QCOMPARE(set.value(QStringLiteral("state")).toString(), QStringLiteral("ON"));
+        QCOMPARE(set.value(QStringLiteral("brightness")).toInt(), 127);
+
+        client.forgetMqtt();
+        QVERIFY(!store->contains(group));
+    }
+
+    void mqttSchedules()
+    {
+        FakeMqttBroker broker;
+        broker.retained.insert(QStringLiteral("automations/schedules"), QByteArray(R"([
+            {"name": "Wake", "kind": "wake_up", "enabled": true, "time": "sunrise+10", "days": [],
+             "targets": ["Hannah"], "brightness": 200, "transition": 300, "extra": 1}])"));
+        QTemporaryDir dir;
+        HueClient client(dir.path() + QStringLiteral("/lampje.conf"));
+        client.setMqttConfig(QStringLiteral("127.0.0.1"), broker.serverPort(), QString(), QString(),
+                             QStringLiteral("zigbee2mqtt"));
+        MqttSchedules *schedules = client.schedules();
+        QTRY_VERIFY(schedules->isLoaded());
+        QCOMPARE(schedules->entries().size(), 1);
+
+        auto published = [&broker] {
+            const auto messages = broker.publishedTo(QStringLiteral("automations/schedules"));
+            if (messages.isEmpty())
+                return QJsonArray();
+            return QJsonDocument::fromJson(messages.last().payload).array();
+        };
+        // Invalid entries never go out.
+        QVariantMap entry = schedules->blank(QStringLiteral("scene"));
+        entry.insert(QStringLiteral("name"), QStringLiteral("Evening"));
+        QVERIFY(!schedules->save(-1, entry).isEmpty()); // no targets
+        entry.insert(QStringLiteral("targets"), QStringList({QStringLiteral("Living_room")}));
+        entry.insert(QStringLiteral("time"), QStringLiteral("25:00"));
+        QVERIFY(!schedules->save(-1, entry).isEmpty());
+        entry.insert(QStringLiteral("time"), QStringLiteral("sunset-30"));
+        entry.insert(QStringLiteral("scene"), QStringLiteral("relax"));
+        QCOMPARE(schedules->save(-1, entry), QString());
+        QTRY_COMPARE(published().size(), 2);
+        QVERIFY(broker.publishedTo(QStringLiteral("automations/schedules")).last().retain);
+        QCOMPARE(schedules->entries().size(), 2);
+
+        // Editing keeps what it doesn't know, and drops what the new kind doesn't use.
+        QVERIFY(schedules->setEnabled(0, false));
+        QTRY_VERIFY(!published().at(0).toObject().value(QStringLiteral("enabled")).toBool());
+        QCOMPARE(published().at(0).toObject().value(QStringLiteral("extra")).toInt(), 1);
+        QVariantMap off;
+        off.insert(QStringLiteral("kind"), QStringLiteral("off"));
+        QCOMPARE(schedules->save(0, off), QString());
+        QTRY_VERIFY(!published().at(0).toObject().contains(QStringLiteral("brightness")));
+
+        // Another client's change comes in.
+        schedules->handleMessage(QStringLiteral("automations/schedules"), "[]");
+        QCOMPARE(schedules->entries().size(), 0);
+        schedules->handleMessage(QStringLiteral("automations/schedules"), "not json");
+        QCOMPARE(schedules->entries().size(), 0);
     }
 
     void mixedRooms()
