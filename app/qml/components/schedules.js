@@ -94,3 +94,64 @@ function whenText(s, locale, formatTime) {
         parts.push(durationText(s.duration))
     return parts.join(" · ")
 }
+
+// The automations container's schedules (MqttSchedules): "HH:MM", "sunrise+15", "sunset-30".
+function parseTime(time) {
+    var sun = /^(sunrise|sunset)([+-])(\d+)$/.exec(time)
+    if (sun)
+        return { type: sun[1], hour: 7, minute: 0, offset: (sun[2] === "-" ? -1 : 1) * parseInt(sun[3], 10) }
+    var clock = /^(\d\d):(\d\d)$/.exec(time)
+    if (clock)
+        return { type: "time", hour: parseInt(clock[1], 10), minute: parseInt(clock[2], 10), offset: 0 }
+    return { type: "time", hour: 7, minute: 0, offset: 0 }
+}
+
+function pad(n) {
+    return (n < 10 ? "0" : "") + n
+}
+
+function composeTime(type, hour, minute, offset) {
+    if (type === "time")
+        return pad(hour) + ":" + pad(minute)
+    return type + (offset < 0 ? "-" : "+") + Math.abs(offset)
+}
+
+function mqttKindName(kind) {
+    switch (kind) {
+    case "wake_up": return qsTr("Wake up")
+    case "off": return qsTr("Turn off")
+    case "scene": return qsTr("Scene")
+    default: return kind
+    }
+}
+
+var mqttKinds = ["wake_up", "off", "scene"]
+
+function sceneName(scene) {
+    switch (scene) {
+    case "energise": return qsTr("Energise")
+    case "concentrate": return qsTr("Concentrate")
+    case "read": return qsTr("Read")
+    case "relax": return qsTr("Relax")
+    case "nightlight": return qsTr("Nightlight")
+    case "rest": return qsTr("Rest")
+    default: return scene
+    }
+}
+
+// One line: when it runs, and on which days.
+function mqttWhenText(entry, locale, formatTime) {
+    var t = parseTime(entry.time)
+    var days = entry.days || []
+    return startText(t.type, t.hour, t.minute, t.offset, formatTime) + " · "
+            + (days.length === 0 ? qsTr("Every day") : daysText(days, locale))
+}
+
+// One line: what it does, and for what.
+function mqttWhatText(entry) {
+    var parts = [mqttKindName(entry.kind)]
+    if (entry.kind === "scene")
+        parts[0] += ": " + sceneName(entry.scene)
+    parts.push((entry.targets || []).join(", "))
+    return parts.join(" · ")
+}

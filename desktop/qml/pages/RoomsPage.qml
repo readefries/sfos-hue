@@ -23,13 +23,13 @@ Kirigami.ScrollablePage {
         Kirigami.Action {
             text: qsTr("All lights off")
             icon.name: "system-shutdown"
-            enabled: hue.state === HueClient.Connected
+            enabled: hue.online
             onTriggered: hue.allOff()
         },
         Kirigami.Action {
             text: qsTr("New zone")
             icon.name: "list-add"
-            enabled: hue.state === HueClient.Connected
+            enabled: hue.online
             displayHint: Kirigami.DisplayHint.AlwaysHide
             onTriggered: applicationWindow().openForm(Qt.resolvedUrl("ZoneDialog.qml"))
         },
@@ -56,9 +56,17 @@ Kirigami.ScrollablePage {
         },
         Kirigami.Action {
             text: qsTr("Schedules")
+            visible: hue.configured
             icon.name: "chronometer"
             displayHint: Kirigami.DisplayHint.AlwaysHide
             onTriggered: page.open("SchedulesPage.qml")
+        },
+        Kirigami.Action {
+            text: qsTr("Zigbee schedules")
+            visible: hue.mqttConfigured
+            icon.name: "chronometer"
+            displayHint: Kirigami.DisplayHint.AlwaysHide
+            onTriggered: page.open("MqttSchedulesPage.qml")
         },
         Kirigami.Action {
             text: qsTr("Settings")
@@ -131,9 +139,10 @@ Kirigami.ScrollablePage {
         Kirigami.PlaceholderMessage {
             anchors.centerIn: parent
             width: parent.width - Kirigami.Units.gridUnit * 4
-            visible: rooms.count === 0 && hue.state === HueClient.Connected
+            visible: rooms.count === 0 && hue.online
             text: qsTr("No rooms yet")
-            explanation: qsTr("Rooms and zones are set up in the Hue app")
+            explanation: hue.configured ? qsTr("Rooms and zones are set up in the Hue app")
+                                        : qsTr("Rooms and zones come from zigbee2mqtt's groups")
         }
 
         Kirigami.LoadingPlaceholder {

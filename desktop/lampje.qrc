@@ -5,6 +5,8 @@
     <file>qml/pages/EditDialog.qml</file>
     <file>qml/pages/LightPage.qml</file>
     <file>qml/pages/MqttDialog.qml</file>
+    <file>qml/pages/MqttScheduleDialog.qml</file>
+    <file>qml/pages/MqttSchedulesPage.qml</file>
     <file>qml/pages/PairPage.qml</file>
     <file>qml/pages/RoomPage.qml</file>
     <file>qml/pages/RoomPickerPage.qml</file>

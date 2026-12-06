@@ -52,19 +52,28 @@ Kirigami.ScrollablePage {
             Kirigami.FormData.label: qsTr("Bridge")
         }
         QQC2.Label {
+            visible: !hue.configured
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 20
+            wrapMode: Text.Wrap
+            text: qsTr("No Hue bridge. It's optional: Zigbee lights work through MQTT alone.")
+        }
+        QQC2.Label {
+            visible: hue.configured
             Kirigami.FormData.label: qsTr("Name")
             text: hue.bridgeName
         }
         QQC2.Label {
+            visible: hue.configured
             Kirigami.FormData.label: qsTr("Address")
             text: hue.bridgeHost
         }
         QQC2.Label {
+            visible: hue.configured
             Kirigami.FormData.label: qsTr("Status")
             text: page.stateText(hue.state)
         }
         QQC2.Label {
-            visible: hue.lastError !== "" && hue.state !== HueClient.Connected
+            visible: hue.configured && hue.lastError !== "" && hue.state !== HueClient.Connected
             Layout.maximumWidth: Kirigami.Units.gridUnit * 20
             wrapMode: Text.Wrap
             color: Kirigami.Theme.negativeTextColor
@@ -72,11 +81,19 @@ Kirigami.ScrollablePage {
         }
         RowLayout {
             QQC2.Button {
+                visible: !hue.configured
+                text: qsTr("Connect a bridge")
+                icon.name: "network-connect"
+                onClicked: applicationWindow().restart(Qt.resolvedUrl("SetupPage.qml"))
+            }
+            QQC2.Button {
+                visible: hue.configured
                 text: qsTr("Reconnect")
                 icon.name: "view-refresh"
                 onClicked: hue.reconnect()
             }
             QQC2.Button {
+                visible: hue.configured
                 text: qsTr("Forget bridge")
                 icon.name: "edit-delete"
                 onClicked: confirmForget.open()

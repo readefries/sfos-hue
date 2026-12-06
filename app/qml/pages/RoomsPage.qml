@@ -27,7 +27,13 @@ Page {
             }
             MenuItem {
                 text: qsTr("Schedules")
+                visible: hue.configured
                 onClicked: pageStack.push(Qt.resolvedUrl("SchedulesPage.qml"))
+            }
+            MenuItem {
+                text: qsTr("Zigbee schedules")
+                visible: hue.mqttConfigured
+                onClicked: pageStack.push(Qt.resolvedUrl("MqttSchedulesPage.qml"))
             }
             MenuItem {
                 text: qsTr("New room")
@@ -44,12 +50,12 @@ Page {
             }
             MenuItem {
                 text: qsTr("New zone")
-                enabled: hue.state === HueClient.Connected
+                enabled: hue.online
                 onClicked: pageStack.push(Qt.resolvedUrl("ZoneDialog.qml"))
             }
             MenuItem {
                 text: qsTr("All lights off")
-                enabled: hue.state === HueClient.Connected
+                enabled: hue.online
                 onClicked: hue.allOff()
             }
         }
@@ -97,9 +103,10 @@ Page {
         }
 
         ViewPlaceholder {
-            enabled: rooms.count === 0 && hue.state === HueClient.Connected
+            enabled: rooms.count === 0 && hue.online
             text: qsTr("No rooms yet")
-            hintText: qsTr("Rooms and zones are set up in the Hue app")
+            hintText: hue.configured ? qsTr("Rooms and zones are set up in the Hue app")
+                                     : qsTr("Rooms and zones come from zigbee2mqtt's groups")
         }
 
         ViewPlaceholder {

@@ -34,7 +34,7 @@ Kirigami.ScrollablePage {
             text: form.deleteText
             icon.name: "edit-delete"
             visible: form.deleteText !== ""
-            enabled: hue.state === HueClient.Connected
+            enabled: hue.online
             onTriggered: confirm.open()
         },
         Kirigami.Action {
