@@ -58,6 +58,8 @@ DISTFILES += \
     qml/pages/RoomPickerPage.qml \
     qml/pages/RoomsPage.qml \
     qml/pages/SceneDialog.qml \
+    qml/pages/MqttScheduleDialog.qml \
+    qml/pages/MqttSchedulesPage.qml \
     qml/pages/ScheduleDialog.qml \
     qml/pages/SchedulesPage.qml \
     qml/pages/SensorsPage.qml \

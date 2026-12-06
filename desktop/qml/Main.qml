@@ -16,7 +16,7 @@ Kirigami.ApplicationWindow {
 
     pageStack.defaultColumnWidth: Kirigami.Units.gridUnit * 24
     pageStack.globalToolBar.style: Kirigami.ApplicationHeaderStyle.ToolBar
-    pageStack.initialPage: hue.configured ? Qt.resolvedUrl("pages/RoomsPage.qml")
+    pageStack.initialPage: hue.usable ? Qt.resolvedUrl("pages/RoomsPage.qml")
                                           : Qt.resolvedUrl("pages/SetupPage.qml")
 
     // Opens a page in the column after `page`, closing what was there.
@@ -44,8 +44,8 @@ Kirigami.ApplicationWindow {
     Connections {
         target: hue
         function onPaired() { window.restart(Qt.resolvedUrl("pages/RoomsPage.qml")) }
-        function onConfiguredChanged() {
-            if (!hue.configured)
+        function onUsableChanged() {
+            if (!hue.usable)
                 window.restart(Qt.resolvedUrl("pages/SetupPage.qml"))
         }
     }

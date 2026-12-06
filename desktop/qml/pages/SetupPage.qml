@@ -43,6 +43,15 @@ Kirigami.ScrollablePage {
 
     Component.onCompleted: hue.discovery.start()
 
+    // The bridge is optional: a broker alone will do.
+    Connections {
+        target: hue
+        function onUsableChanged() {
+            if (hue.usable)
+                applicationWindow().restart(Qt.resolvedUrl("RoomsPage.qml"))
+        }
+    }
+
     Connections {
         target: hue.discovery
         function onProbeFinished(host, ok, error) {
@@ -57,6 +66,11 @@ Kirigami.ScrollablePage {
     }
 
     actions: [
+        Kirigami.Action {
+            text: qsTr("Only use Zigbee2MQTT")
+            icon.name: "configure"
+            onTriggered: applicationWindow().openForm(Qt.resolvedUrl("MqttDialog.qml"))
+        },
         Kirigami.Action {
             text: qsTr("Search again")
             icon.name: "view-refresh"
