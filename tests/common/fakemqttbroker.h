@@ -18,6 +18,7 @@ public:
     struct Message {
         QString topic;
         QByteArray payload;
+        bool retain = false;
     };
 
     QString user, password;     // what was connected with, last
@@ -161,6 +162,7 @@ private:
         case Mqtt::Publish: {
             Message message;
             if (Mqtt::parsePublish(packet, &message.topic, &message.payload)) {
+                message.retain = packet.flags & 1;
                 published.append(message);
                 emit messagePublished(message.topic, message.payload);
             }
