@@ -127,6 +127,14 @@
     </message>
 </context>
 <context>
+    <name>HueScheduleModel</name>
+    <message>
+        <location filename="../../core/huemodels.cpp" line="721"/>
+        <source>Whole home</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>KindComboBox</name>
     <message>
         <location filename="../qml/components/KindComboBox.qml" line="15"/>
@@ -221,27 +229,27 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/mqttclient.cpp" line="285"/>
+        <location filename="../../core/mqttclient.cpp" line="289"/>
         <source>The MQTT broker sent something unexpected</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/mqttclient.cpp" line="304"/>
+        <location filename="../../core/mqttclient.cpp" line="308"/>
         <source>The MQTT broker did not accept the user name or password</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/mqttclient.cpp" line="305"/>
+        <location filename="../../core/mqttclient.cpp" line="309"/>
         <source>The MQTT broker did not allow this user to connect</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/mqttclient.cpp" line="309"/>
+        <location filename="../../core/mqttclient.cpp" line="313"/>
         <source>The MQTT broker refused the connection (%1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/mqttclient.cpp" line="332"/>
+        <location filename="../../core/mqttclient.cpp" line="336"/>
         <source>The MQTT broker did not allow this user to subscribe</source>
         <translation type="unfinished"></translation>
     </message>
@@ -303,6 +311,195 @@
     <message>
         <location filename="../qml/pages/MqttDialog.qml" line="84"/>
         <source>The base topic is zigbee2mqtt&apos;s mqtt.base_topic setting; usually zigbee2mqtt. The password is sent unencrypted, so only use this on your own network.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>MqttScheduleDialog</name>
+    <message>
+        <location filename="../qml/pages/MqttScheduleDialog.qml" line="71"/>
+        <source>Delete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MqttScheduleDialog.qml" line="72"/>
+        <source>Deleting schedule</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MqttScheduleDialog.qml" line="84"/>
+        <source>Save</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MqttScheduleDialog.qml" line="90"/>
+        <source>Name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MqttScheduleDialog.qml" line="98"/>
+        <source>Does</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MqttScheduleDialog.qml" line="113"/>
+        <source>Scene</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MqttScheduleDialog.qml" line="127"/>
+        <source>At</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MqttScheduleDialog.qml" line="130"/>
+        <source>A time</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MqttScheduleDialog.qml" line="131"/>
+        <source>Sunrise</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MqttScheduleDialog.qml" line="132"/>
+        <source>Sunset</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MqttScheduleDialog.qml" line="138"/>
+        <source>Time</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MqttScheduleDialog.qml" line="155"/>
+        <source>Minutes after (negative: before)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MqttScheduleDialog.qml" line="165"/>
+        <source>Days</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MqttScheduleDialog.qml" line="179"/>
+        <source>Lights and rooms</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MqttScheduleDialog.qml" line="195"/>
+        <source>Brightness</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MqttScheduleDialog.qml" line="207"/>
+        <source>Fade in (seconds)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MqttScheduleDialog.qml" line="219"/>
+        <source>Off after (seconds, 0: stays on)</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>MqttSchedules</name>
+    <message>
+        <location filename="../../core/mqttschedules.cpp" line="100"/>
+        <source>The schedule needs a name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/mqttschedules.cpp" line="103"/>
+        <source>Unknown kind of schedule</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/mqttschedules.cpp" line="105"/>
+        <source>It&apos;s neither on nor off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/mqttschedules.cpp" line="108"/>
+        <source>The time is neither HH:MM nor sunrise or sunset with minutes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/mqttschedules.cpp" line="111"/>
+        <source>Unknown day: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/mqttschedules.cpp" line="115"/>
+        <source>Pick at least one light or group</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/mqttschedules.cpp" line="118"/>
+        <source>A light or group without a name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/mqttschedules.cpp" line="123"/>
+        <source>Brightness is between 0 and 254</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/mqttschedules.cpp" line="126"/>
+        <source>The fade takes zero seconds or more</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/mqttschedules.cpp" line="129"/>
+        <source>Turning off afterwards takes zero seconds or more</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/mqttschedules.cpp" line="132"/>
+        <source>Unknown scene</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/mqttschedules.cpp" line="191"/>
+        <source>The schedules aren&apos;t loaded from the broker (yet)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/mqttschedules.cpp" line="193"/>
+        <source>That schedule is gone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/mqttschedules.cpp" line="204"/>
+        <source>Couldn&apos;t send it to the broker</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>MqttSchedulesPage</name>
+    <message>
+        <location filename="../qml/pages/MqttSchedulesPage.qml" line="26"/>
+        <source>Zigbee schedules</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MqttSchedulesPage.qml" line="31"/>
+        <source>Add</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MqttSchedulesPage.qml" line="93"/>
+        <source>No schedules</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MqttSchedulesPage.qml" line="93"/>
+        <source>Loading…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MqttSchedulesPage.qml" line="94"/>
+        <source>Pull down to add one</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -416,57 +613,72 @@
     </message>
     <message>
         <location filename="../qml/pages/RoomsPage.qml" line="29"/>
-        <location filename="../qml/pages/RoomsPage.qml" line="32"/>
+        <source>Schedules</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/RoomsPage.qml" line="34"/>
+        <source>Zigbee schedules</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/RoomsPage.qml" line="39"/>
+        <location filename="../qml/pages/RoomsPage.qml" line="42"/>
         <source>New room</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/RoomsPage.qml" line="42"/>
+        <location filename="../qml/pages/RoomsPage.qml" line="52"/>
         <source>New zone</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/RoomsPage.qml" line="47"/>
+        <location filename="../qml/pages/RoomsPage.qml" line="57"/>
         <source>All lights off</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/RoomsPage.qml" line="57"/>
+        <location filename="../qml/pages/RoomsPage.qml" line="67"/>
         <source>Connecting…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/RoomsPage.qml" line="58"/>
+        <location filename="../qml/pages/RoomsPage.qml" line="68"/>
         <source>Reconnecting…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/RoomsPage.qml" line="69"/>
+        <location filename="../qml/pages/RoomsPage.qml" line="79"/>
         <source>Zones</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/RoomsPage.qml" line="69"/>
+        <location filename="../qml/pages/RoomsPage.qml" line="79"/>
         <source>Rooms</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/RoomsPage.qml" line="81"/>
+        <location filename="../qml/pages/RoomsPage.qml" line="91"/>
         <source>Not in a room</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/RoomsPage.qml" line="97"/>
+        <location filename="../qml/pages/RoomsPage.qml" line="107"/>
         <source>No rooms yet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/RoomsPage.qml" line="98"/>
+        <location filename="../qml/pages/RoomsPage.qml" line="108"/>
         <source>Rooms and zones are set up in the Hue app</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/RoomsPage.qml" line="104"/>
+        <location filename="../qml/pages/RoomsPage.qml" line="109"/>
+        <source>Rooms and zones come from zigbee2mqtt&apos;s groups</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/RoomsPage.qml" line="115"/>
         <source>Pull down for settings</source>
         <translation type="unfinished"></translation>
     </message>
@@ -512,6 +724,67 @@
     <message>
         <location filename="../qml/pages/SceneDialog.qml" line="85"/>
         <source>The scene remembers the lights in %1 as they are now: which are on, how bright, and their colour.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ScheduleDialog</name>
+    <message>
+        <location filename="../qml/pages/ScheduleDialog.qml" line="51"/>
+        <source>Delete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ScheduleDialog.qml" line="53"/>
+        <source>Deleting schedule</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ScheduleDialog.qml" line="66"/>
+        <source>Save</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ScheduleDialog.qml" line="84"/>
+        <source>Time</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ScheduleDialog.qml" line="100"/>
+        <source>Days</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ScheduleDialog.qml" line="120"/>
+        <source>Without days, it runs once.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ScheduleDialog.qml" line="129"/>
+        <source>This schedule doesn&apos;t start at a fixed time; change it in the Hue app.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>SchedulesPage</name>
+    <message>
+        <location filename="../qml/pages/SchedulesPage.qml" line="26"/>
+        <source>Schedules</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SchedulesPage.qml" line="88"/>
+        <source>Not working: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SchedulesPage.qml" line="108"/>
+        <source>No schedules</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SchedulesPage.qml" line="109"/>
+        <source>Wake up, go to sleep and other automations are set up in the Hue app</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -653,18 +926,18 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="111"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="121"/>
         <source>Name</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="115"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="126"/>
         <source>Address</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="65"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="119"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="131"/>
         <source>Status</source>
         <translation type="unfinished"></translation>
     </message>
@@ -685,19 +958,19 @@
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="69"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="122"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="134"/>
         <source>Connected</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="70"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="123"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="135"/>
         <source>Connecting</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="71"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="124"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="136"/>
         <source>Waiting to reconnect</source>
         <translation type="unfinished"></translation>
     </message>
@@ -727,32 +1000,42 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="125"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="117"/>
+        <source>No Hue bridge. It&apos;s optional: Zigbee lights work through MQTT alone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="137"/>
         <source>Not paired</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="126"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="138"/>
         <source>Certificate changed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="149"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="162"/>
+        <source>Connect a bridge</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="167"/>
         <source>Reconnect</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="153"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="172"/>
         <source>Forget bridge</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="154"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="173"/>
         <source>Forgetting bridge</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="169"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="189"/>
         <source>Forgetting only removes the bridge from this phone. To revoke the app&apos;s access, remove &quot;lampje#sailfishos&quot; in the Hue app.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -760,42 +1043,47 @@
 <context>
     <name>SetupPage</name>
     <message>
-        <location filename="../qml/pages/SetupPage.qml" line="61"/>
+        <location filename="../qml/pages/SetupPage.qml" line="70"/>
+        <source>Only use Zigbee2MQTT</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SetupPage.qml" line="74"/>
         <source>Search again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SetupPage.qml" line="70"/>
+        <location filename="../qml/pages/SetupPage.qml" line="83"/>
         <source>Find your bridge</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SetupPage.qml" line="78"/>
+        <location filename="../qml/pages/SetupPage.qml" line="91"/>
         <source>Connect your phone to the same network as your Hue bridge.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SetupPage.qml" line="81"/>
+        <location filename="../qml/pages/SetupPage.qml" line="94"/>
         <source>Bridges found</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SetupPage.qml" line="109"/>
+        <location filename="../qml/pages/SetupPage.qml" line="122"/>
         <source>%1 · this bridge is too old</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SetupPage.qml" line="132"/>
+        <location filename="../qml/pages/SetupPage.qml" line="145"/>
         <source>No bridges found</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SetupPage.qml" line="138"/>
+        <location filename="../qml/pages/SetupPage.qml" line="151"/>
         <source>Or enter its address</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SetupPage.qml" line="143"/>
+        <location filename="../qml/pages/SetupPage.qml" line="156"/>
         <source>IP address</source>
         <translation type="unfinished"></translation>
     </message>
@@ -930,6 +1218,166 @@
     <message>
         <location filename="../qml/components/coveractions.js" line="9"/>
         <source>Nothing</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>schedules</name>
+    <message>
+        <location filename="../qml/components/schedules.js" line="20"/>
+        <location filename="../qml/components/schedules.js" line="121"/>
+        <source>Wake up</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/components/schedules.js" line="21"/>
+        <source>Go to sleep</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/components/schedules.js" line="22"/>
+        <source>Timer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/components/schedules.js" line="23"/>
+        <source>Lights on a schedule</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/components/schedules.js" line="24"/>
+        <source>Natural light</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/components/schedules.js" line="25"/>
+        <source>Coming home</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/components/schedules.js" line="26"/>
+        <source>Leaving home</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/components/schedules.js" line="33"/>
+        <source>Once</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/components/schedules.js" line="35"/>
+        <location filename="../qml/components/schedules.js" line="147"/>
+        <source>Every day</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/components/schedules.js" line="38"/>
+        <source>Weekdays</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/components/schedules.js" line="40"/>
+        <source>Weekends</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/components/schedules.js" line="58"/>
+        <source>Sunrise</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/components/schedules.js" line="60"/>
+        <source>Sunset</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/components/schedules.js" line="64"/>
+        <source>%1 + %n min</source>
+        <translation>
+            <numerusform>%1 + %n min</numerusform>
+            <numerusform>%1 + %n min</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/components/schedules.js" line="66"/>
+        <source>%1 − %n min</source>
+        <translation>
+            <numerusform>%1 − %n min</numerusform>
+            <numerusform>%1 − %n min</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/components/schedules.js" line="74"/>
+        <source>%n s</source>
+        <translation>
+            <numerusform>%n s</numerusform>
+            <numerusform>%n s</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/components/schedules.js" line="77"/>
+        <source>%n min</source>
+        <translation>
+            <numerusform>%n min</numerusform>
+            <numerusform>%n min</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/components/schedules.js" line="80"/>
+        <source>%n h</source>
+        <translation>
+            <numerusform>%n h</numerusform>
+            <numerusform>%n h</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/components/schedules.js" line="80"/>
+        <source>%1 h %2 min</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/components/schedules.js" line="89"/>
+        <source>%1 to %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/components/schedules.js" line="122"/>
+        <source>Turn off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/components/schedules.js" line="123"/>
+        <source>Scene</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/components/schedules.js" line="132"/>
+        <source>Energise</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/components/schedules.js" line="133"/>
+        <source>Concentrate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/components/schedules.js" line="134"/>
+        <source>Read</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/components/schedules.js" line="135"/>
+        <source>Relax</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/components/schedules.js" line="136"/>
+        <source>Nightlight</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/components/schedules.js" line="137"/>
+        <source>Rest</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

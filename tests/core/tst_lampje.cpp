@@ -14,6 +14,7 @@
 #include "hueresourcestore.h"
 #include "huessestream.h"
 #include "mqttclient.h"
+#include "mqttschedules.h"
 #include "zigbee2mqtt.h"
 
 #include <QElapsedTimer>
@@ -374,6 +375,101 @@ private slots:
         client.forgetMqtt();
         QCOMPARE(client.mqttState(), HueClient::MqttOff);
         QVERIFY(!store->contains(strip));
+    }
+
+    void zigbeeGroups()
+    {
+        FakeMqttBroker broker;
+        broker.retained.insert(QStringLiteral("zigbee2mqtt/bridge/devices"),
+                               FakeMqttBroker::fixture("z2m-devices.json"));
+        broker.retained.insert(QStringLiteral("zigbee2mqtt/bridge/groups"), QByteArray(R"([
+            {"id": 1, "friendly_name": "Living_room", "members": [
+                {"ieee_address": "0x0000000000000001", "endpoint": 11},
+                {"ieee_address": "0x0000000000000002", "endpoint": "right"}]},
+            {"id": 2, "friendly_name": "Empty", "members": []}])"));
+        QTemporaryDir dir;
+        HueClient client(dir.path() + QStringLiteral("/lampje.conf"));
+        client.zigbee()->setThrottle(200);
+        client.setMqttConfig(QStringLiteral("127.0.0.1"), broker.serverPort(), QStringLiteral("lampje"),
+                             QStringLiteral("secret"), QStringLiteral("zigbee2mqtt/"));
+        HueResourceStore *store = client.store();
+        const QString group = QStringLiteral("z2m:group:1");
+        const QString strip = QStringLiteral("z2m:0x0000000000000001:light");
+        const QString hallRight = QStringLiteral("z2m:0x0000000000000002:light:right");
+        QTRY_VERIFY(store->contains(group));
+        QCOMPARE(store->type(group), QStringLiteral("room"));
+        QCOMPARE(store->name(group), QStringLiteral("Living room"));
+        QVERIFY(!store->contains(QStringLiteral("z2m:group:2")));
+        QCOMPARE(store->lightsOf(group), QStringList({strip, hallRight}));
+        const QString grouped = store->groupedLightOf(group);
+        QCOMPARE(grouped, QStringLiteral("z2m:group:1:grouped_light"));
+        QVERIFY(!at(store->resource(grouped), "on", "on").toBool());
+
+        // One message for the group; its lights follow right away.
+        client.setBrightness(group, 50);
+        QVERIFY(at(store->resource(grouped), "on", "on").toBool());
+        QVERIFY(at(store->resource(strip), "on", "on").toBool());
+        QVERIFY(at(store->resource(hallRight), "on", "on").toBool());
+        QTRY_COMPARE(broker.publishedTo(QStringLiteral("zigbee2mqtt/Living_room/set")).size(), 1);
+        QVERIFY(broker.publishedTo(QStringLiteral("zigbee2mqtt/strip/set")).isEmpty());
+        QVERIFY(broker.publishedTo(QStringLiteral("zigbee2mqtt/hall/set")).isEmpty());
+        const QJsonObject set = QJsonDocument::fromJson(
+                    broker.publishedTo(QStringLiteral("zigbee2mqtt/Living_room/set")).first().payload).object();
+        QCOMPARE(set.value(QStringLiteral("state")).toString(), QStringLiteral("ON"));
+        QCOMPARE(set.value(QStringLiteral("brightness")).toInt(), 127);
+
+        client.forgetMqtt();
+        QVERIFY(!store->contains(group));
+    }
+
+    void mqttSchedules()
+    {
+        FakeMqttBroker broker;
+        broker.retained.insert(QStringLiteral("automations/schedules"), QByteArray(R"([
+            {"name": "Wake", "kind": "wake_up", "enabled": true, "time": "sunrise+10", "days": [],
+             "targets": ["Hannah"], "brightness": 200, "transition": 300, "extra": 1}])"));
+        QTemporaryDir dir;
+        HueClient client(dir.path() + QStringLiteral("/lampje.conf"));
+        client.setMqttConfig(QStringLiteral("127.0.0.1"), broker.serverPort(), QString(), QString(),
+                             QStringLiteral("zigbee2mqtt"));
+        MqttSchedules *schedules = client.schedules();
+        QTRY_VERIFY(schedules->isLoaded());
+        QCOMPARE(schedules->entries().size(), 1);
+
+        auto published = [&broker] {
+            const auto messages = broker.publishedTo(QStringLiteral("automations/schedules"));
+            if (messages.isEmpty())
+                return QJsonArray();
+            return QJsonDocument::fromJson(messages.last().payload).array();
+        };
+        // Invalid entries never go out.
+        QVariantMap entry = schedules->blank(QStringLiteral("scene"));
+        entry.insert(QStringLiteral("name"), QStringLiteral("Evening"));
+        QVERIFY(!schedules->save(-1, entry).isEmpty()); // no targets
+        entry.insert(QStringLiteral("targets"), QStringList({QStringLiteral("Living_room")}));
+        entry.insert(QStringLiteral("time"), QStringLiteral("25:00"));
+        QVERIFY(!schedules->save(-1, entry).isEmpty());
+        entry.insert(QStringLiteral("time"), QStringLiteral("sunset-30"));
+        entry.insert(QStringLiteral("scene"), QStringLiteral("relax"));
+        QCOMPARE(schedules->save(-1, entry), QString());
+        QTRY_COMPARE(published().size(), 2);
+        QVERIFY(broker.publishedTo(QStringLiteral("automations/schedules")).last().retain);
+        QCOMPARE(schedules->entries().size(), 2);
+
+        // Editing keeps what it doesn't know, and drops what the new kind doesn't use.
+        QVERIFY(schedules->setEnabled(0, false));
+        QTRY_VERIFY(!published().at(0).toObject().value(QStringLiteral("enabled")).toBool());
+        QCOMPARE(published().at(0).toObject().value(QStringLiteral("extra")).toInt(), 1);
+        QVariantMap off;
+        off.insert(QStringLiteral("kind"), QStringLiteral("off"));
+        QCOMPARE(schedules->save(0, off), QString());
+        QTRY_VERIFY(!published().at(0).toObject().contains(QStringLiteral("brightness")));
+
+        // Another client's change comes in.
+        schedules->handleMessage(QStringLiteral("automations/schedules"), "[]");
+        QCOMPARE(schedules->entries().size(), 0);
+        schedules->handleMessage(QStringLiteral("automations/schedules"), "not json");
+        QCOMPARE(schedules->entries().size(), 0);
     }
 
     void mixedRooms()
@@ -1019,6 +1115,108 @@ private slots:
         QCOMPARE(changed.count(), 1);
         QCOMPARE(value(1, HueSensorModel::LastButtonRole).toInt(), 1);
         QCOMPARE(value(1, HueSensorModel::LastButtonEventRole).toString(), QStringLiteral("initial_press"));
+    }
+
+    void scheduleModel()
+    {
+        HueResourceStore store;
+        store.reset(fixtureData());
+        HueScheduleModel schedules;
+        schedules.setStore(&store);
+        // Evening lights, Tea, Weekday mornings; not the switch's behaviour.
+        QCOMPARE(schedules.rowCount(), 3);
+        auto value = [&schedules](int row, int role) { return schedules.data(schedules.index(row), role); };
+
+        QCOMPARE(schedules.idAt(2), QStringLiteral("schedule-wake"));
+        QCOMPARE(value(2, HueScheduleModel::KindRole).toString(), QStringLiteral("wake_up"));
+        QCOMPARE(value(2, HueScheduleModel::ScriptNameRole).toString(), QStringLiteral("Wake up"));
+        QVERIFY(value(2, HueScheduleModel::EnabledRole).toBool());
+        QCOMPARE(value(2, HueScheduleModel::TimeTypeRole).toString(), QStringLiteral("time"));
+        QCOMPARE(value(2, HueScheduleModel::HourRole).toInt(), 7);
+        QCOMPARE(value(2, HueScheduleModel::MinuteRole).toInt(), 15);
+        QCOMPARE(value(2, HueScheduleModel::EndHourRole).toInt(), -1);
+        // In week order, whatever the bridge's.
+        QCOMPARE(value(2, HueScheduleModel::DaysRole).toStringList(),
+                 QStringList() << QStringLiteral("monday") << QStringLiteral("tuesday") << QStringLiteral("wednesday")
+                               << QStringLiteral("thursday") << QStringLiteral("friday"));
+        QCOMPARE(value(2, HueScheduleModel::PlacesRole).toStringList(), QStringList(QStringLiteral("Bedroom")));
+        QVERIFY(value(2, HueScheduleModel::EditableRole).toBool());
+        QVERIFY(value(2, HueScheduleModel::ErrorRole).toString().isEmpty());
+
+        QCOMPARE(value(0, HueScheduleModel::KindRole).toString(), QStringLiteral("time_based_light"));
+        QCOMPARE(value(0, HueScheduleModel::TimeTypeRole).toString(), QStringLiteral("sunset"));
+        QCOMPARE(value(0, HueScheduleModel::OffsetRole).toInt(), -30);
+        QCOMPARE(value(0, HueScheduleModel::HourRole).toInt(), -1);
+        QCOMPARE(value(0, HueScheduleModel::EndHourRole).toInt(), 23);
+        QCOMPARE(value(0, HueScheduleModel::EndMinuteRole).toInt(), 0);
+        QCOMPARE(value(0, HueScheduleModel::DaysRole).toStringList().size(), 7);
+        QCOMPARE(value(0, HueScheduleModel::PlacesRole).toStringList(),
+                 QStringList() << QStringLiteral("Reading corner") << QStringLiteral("Whole home"));
+        QVERIFY(!value(0, HueScheduleModel::EditableRole).toBool());
+        QCOMPARE(value(0, HueScheduleModel::ErrorRole).toString(), QStringLiteral("scene not found"));
+
+        QCOMPARE(value(1, HueScheduleModel::KindRole).toString(), QStringLiteral("timer"));
+        QVERIFY(!value(1, HueScheduleModel::EnabledRole).toBool());
+        QCOMPARE(value(1, HueScheduleModel::DurationRole).toInt(), 240);
+        QCOMPARE(value(1, HueScheduleModel::TimeTypeRole).toString(), QString());
+        QVERIFY(value(1, HueScheduleModel::DaysRole).toStringList().isEmpty());
+
+        // Renaming the room it's for changes the row.
+        QSignalSpy changed(&schedules, &QAbstractItemModel::dataChanged);
+        store.applyUpdate(json(R"({"id": "room-bed", "type": "room", "metadata": {"name": "Guest room"}})"));
+        QVERIFY(changed.count() >= 1);
+        QCOMPARE(value(2, HueScheduleModel::PlacesRole).toStringList(), QStringList(QStringLiteral("Guest room")));
+    }
+
+    void clientSchedules()
+    {
+        FakeHueBridge fake;
+        fake.pairReplies << QByteArray(R"([{"success": {"username": "client-key"}}])");
+        QTemporaryDir dir;
+        HueClient client(dir.path() + QStringLiteral("/lampje.conf"));
+        client.pair(fake.host(), QStringLiteral("001788fffe00cafe"), QStringLiteral("Fake bridge"));
+        QTRY_COMPARE(client.state(), HueClient::Connected);
+
+        client.setEnabled(QStringLiteral("schedule-timer"), true);
+        QVERIFY(client.store()->resource(QStringLiteral("schedule-timer")).value(QStringLiteral("enabled")).toBool());
+        QTRY_COMPARE(fake.puts().size(), 1);
+        QCOMPARE(fake.puts().last().path, QByteArray("/clip/v2/resource/behavior_instance/schedule-timer"));
+        QCOMPARE(fake.puts().last().body, QByteArray(R"({"enabled":true})"));
+
+        // Saturdays at half past eight; the rest of the configuration goes along.
+        client.setScheduleTime(QStringLiteral("schedule-wake"), 8, 30,
+                               QStringList() << QStringLiteral("saturday") << QStringLiteral("bogus"));
+        const QJsonObject local = client.store()->resource(QStringLiteral("schedule-wake"));
+        QCOMPARE(HueJson::at(local, {QStringLiteral("configuration"), QStringLiteral("when"), QStringLiteral("time_point"),
+                                     QStringLiteral("time"), QStringLiteral("hour")}).toInt(), 8);
+        QTRY_COMPARE(fake.puts().size(), 2);
+        QCOMPARE(fake.puts().last().path, QByteArray("/clip/v2/resource/behavior_instance/schedule-wake"));
+        const QJsonObject configuration = QJsonDocument::fromJson(fake.puts().last().body).object()
+                .value(QStringLiteral("configuration")).toObject();
+        QCOMPARE(at(configuration, "when", "recurrence_days").toArray(), QJsonArray() << QStringLiteral("saturday"));
+        QCOMPARE(HueJson::at(configuration, {QStringLiteral("when"), QStringLiteral("time_point"),
+                                             QStringLiteral("time"), QStringLiteral("minute")}).toInt(), 30);
+        QCOMPARE(at(configuration, "fade_in_duration", "seconds").toInt(), 1800);
+        QCOMPARE(configuration.value(QStringLiteral("where")).toArray().size(), 1);
+
+        // No days: once. Gone from the store too, not just left over from before.
+        client.setScheduleTime(QStringLiteral("schedule-wake"), 6, 0, QStringList());
+        QVERIFY(!HueJson::at(client.store()->resource(QStringLiteral("schedule-wake")),
+                             {QStringLiteral("configuration"), QStringLiteral("when")}).toObject()
+                .contains(QStringLiteral("recurrence_days")));
+        QTRY_COMPARE(fake.puts().size(), 3);
+        QVERIFY(!fake.puts().last().body.contains("recurrence_days"));
+
+        // Starting at sunset, and a timer: no time to change.
+        client.setScheduleTime(QStringLiteral("schedule-evening"), 20, 0, QStringList());
+        client.setScheduleTime(QStringLiteral("schedule-timer"), 20, 0, QStringList());
+        client.setScheduleTime(QStringLiteral("schedule-wake"), 24, 0, QStringList());
+        QTest::qWait(100);
+        QCOMPARE(fake.puts().size(), 3);
+
+        client.deleteSchedule(QStringLiteral("schedule-timer"));
+        QTRY_VERIFY(!client.store()->contains(QStringLiteral("schedule-timer")));
+        QCOMPARE(fake.withMethod("DELETE").last().path, QByteArray("/clip/v2/resource/behavior_instance/schedule-timer"));
     }
 
     void clientScenes()

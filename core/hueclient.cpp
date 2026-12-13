@@ -5,10 +5,12 @@
 #include "huecommandqueue.h"
 #include "huediscovery.h"
 #include "huejson.h"
+#include "huemodels.h"
 #include "huepairing.h"
 #include "localgroups.h"
 #include "hueresourcestore.h"
 #include "mqttclient.h"
+#include "mqttschedules.h"
 #include "zigbee2mqtt.h"
 
 #include <QDateTime>
@@ -66,6 +68,7 @@ HueClient::HueClient(const QString &settingsPath, QObject *parent)
     , m_pairing(new HuePairing(m_nam, this))
     , m_mqtt(new MqttClient(this))
     , m_zigbee(new Zigbee2Mqtt(m_mqtt, m_store, this))
+    , m_schedules(new MqttSchedules(m_mqtt, m_zigbee, this))
     , m_local(new LocalGroups(m_settings, m_store, this))
 {
     connect(m_mqtt, &MqttClient::stateChanged, this, [this](MqttClient::State state) {
@@ -117,6 +120,11 @@ HueClient::HueClient(const QString &settingsPath, QObject *parent)
         emit configuredChanged();
         emit paired();
     });
+
+    connect(this, &HueClient::configuredChanged, this, &HueClient::usableChanged);
+    connect(this, &HueClient::mqttConfigChanged, this, &HueClient::usableChanged);
+    connect(this, &HueClient::stateChanged, this, &HueClient::onlineChanged);
+    connect(this, &HueClient::mqttStateChanged, this, &HueClient::onlineChanged);
 
     m_local->apply();
     applyConfig();
@@ -189,7 +197,19 @@ void HueClient::pair(const QString &host, const QString &bridgeId, const QString
     m_pairingId = bridgeId;
     m_pairingName = name;
     setPairing(WaitingForButton, 60, QString());
-    m_pairing->start(HueDiscovery::baseUrlFor(m_pairingHost), QStringLiteral("lampje#sailfishos"));
+    m_pairing->start(HueDiscovery::baseUrlFor(m_pairingHost), deviceType());
+}
+
+void HueClient::setDeviceName(const QString &device)
+{
+    // The bridge takes at most 19 characters after the "#".
+    QString name;
+    for (const QChar c : device.trimmed()) {
+        if (c.isLetterOrNumber() || c == QLatin1Char('-') || c == QLatin1Char('_'))
+            name.append(c);
+    }
+    if (!name.isEmpty())
+        m_deviceName = name.left(19);
 }
 
 void HueClient::cancelPairing()
@@ -243,9 +263,11 @@ void HueClient::command(const QString &target, const QJsonObject &body, const QJ
     if (type.isEmpty())
         return;
     if (HueResourceStore::sourceOf(id) == Zigbee2Mqtt::Source) {
-        // Only light commands; it updates the store itself, with only what the light can do.
+        // Lights and groups; it updates the store itself, with only what they can do.
         if (type == QLatin1String("light"))
             m_zigbee->command(id, body);
+        else if (type == QLatin1String("grouped_light"))
+            m_zigbee->groupCommand(id, body);
         return;
     }
     if (!HueResourceStore::sourceOf(id).isEmpty())
@@ -265,6 +287,9 @@ void HueClient::lightCommand(const QString &target, const QJsonObject &body, con
         const QString groupedLight = m_store->groupedLightOf(target);
         if (!groupedLight.isEmpty())
             command(groupedLight, body, optimistic);
+        // zigbee2mqtt's group takes it all in one message.
+        if (HueResourceStore::sourceOf(target) == Zigbee2Mqtt::Source)
+            return;
         // Dimming doesn't switch on lights that only switch (as the slider of a room with a
         // dimmable lamp and an on/off switch would otherwise do).
         const bool dimming = body.contains(QStringLiteral("dimming"));
@@ -605,6 +630,63 @@ void HueClient::setEnabled(const QString &id, bool enabled)
     command(id, object(QStringLiteral("enabled"), enabled));
 }
 
+void HueClient::setScheduleTime(const QString &scheduleId, int hour, int minute, const QStringList &days)
+{
+    QJsonObject schedule = m_store->resource(scheduleId);
+    if (schedule.value(QStringLiteral("type")).toString() != QLatin1String("behavior_instance")
+            || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+        return;
+    }
+    QJsonObject configuration = schedule.value(QStringLiteral("configuration")).toObject();
+    const QString key = HueScheduleModel::whenKey(configuration);
+    if (key.isEmpty())
+        return;
+    const QStringList path = HueScheduleModel::startPath(key);
+    if (HueJson::at(configuration, path).toObject().value(QStringLiteral("type")).toString() != QLatin1String("time"))
+        return; // sunrise or sunset: not a time to change
+    QJsonObject time;
+    time.insert(QStringLiteral("hour"), hour);
+    time.insert(QStringLiteral("minute"), minute);
+    QJsonObject timePoint;
+    timePoint.insert(QStringLiteral("type"), QStringLiteral("time"));
+    timePoint.insert(QStringLiteral("time"), time);
+
+    QJsonObject when = configuration.value(key).toObject();
+    if (key == QLatin1String("when_extended")) {
+        QJsonObject start = when.value(QStringLiteral("start_at")).toObject();
+        start.insert(QStringLiteral("time_point"), timePoint);
+        when.insert(QStringLiteral("start_at"), start);
+    } else {
+        when.insert(QStringLiteral("time_point"), timePoint);
+    }
+    QJsonArray recurrence;
+    for (const QString &day : HueScheduleModel::weekDays()) {
+        if (days.contains(day))
+            recurrence.append(day);
+    }
+    if (recurrence.isEmpty())
+        when.remove(QStringLiteral("recurrence_days"));
+    else
+        when.insert(QStringLiteral("recurrence_days"), recurrence);
+    configuration.insert(key, when);
+
+    // The whole configuration, as the bridge checks it against the script's schema. In the
+    // store as a whole too: merging wouldn't drop recurrence_days.
+    schedule.insert(QStringLiteral("configuration"), configuration);
+    m_store->add(schedule);
+    m_queue->enqueue(QStringLiteral("behavior_instance"), scheduleId,
+                     object(QStringLiteral("configuration"), configuration));
+}
+
+void HueClient::deleteSchedule(const QString &scheduleId)
+{
+    if (m_store->type(scheduleId) != QLatin1String("behavior_instance"))
+        return;
+    finishRequest(m_bridge->remove(QStringLiteral("behavior_instance"), scheduleId), [this, scheduleId](const QByteArray &) {
+        m_store->remove(scheduleId);
+    });
+}
+
 void HueClient::allOff()
 {
     for (const QString &id : m_store->idsOfType(QStringLiteral("light"))) {
@@ -776,6 +858,7 @@ void HueClient::applyMqttConfig()
     m_mqtt->stop();
     m_mqtt->clearSubscriptions();
     m_zigbee->clear();
+    m_schedules->clear();
     m_mqttError.clear();
     MqttConfig config;
     config.host = mqttHost();

@@ -10,7 +10,7 @@ CoverBackground {
     readonly property var actions: hue.coverActions
     readonly property bool hasFirst: actions.length > 0 && actions[0].kind !== "none"
     readonly property bool hasSecond: actions.length > 1 && actions[1].kind !== "none"
-    readonly property bool active: hue.state === HueClient.Connected
+    readonly property bool active: hue.online
 
     RoomModel {
         id: rooms
@@ -18,13 +18,13 @@ CoverBackground {
     }
 
     CoverPlaceholder {
-        visible: !hue.configured || rooms.count === 0
-        text: hue.configured ? qsTr("Connecting") : qsTr("No bridge")
+        visible: !hue.usable || rooms.count === 0
+        text: hue.usable ? qsTr("Connecting") : qsTr("No bridge")
         icon.source: "/usr/share/icons/hicolor/86x86/apps/harbour-lampje.png"
     }
 
     Column {
-        visible: hue.configured && rooms.count > 0
+        visible: hue.usable && rooms.count > 0
         anchors {
             top: parent.top
             topMargin: Theme.paddingLarge

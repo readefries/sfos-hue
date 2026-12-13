@@ -107,15 +107,27 @@ Page {
             SectionHeader {
                 text: qsTr("Bridge")
             }
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * x
+                visible: !hue.configured
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryHighlightColor
+                text: qsTr("No Hue bridge. It's optional: Zigbee lights work through MQTT alone.")
+            }
             DetailItem {
+                visible: hue.configured
                 label: qsTr("Name")
                 value: hue.bridgeName
             }
             DetailItem {
+                visible: hue.configured
                 label: qsTr("Address")
                 value: hue.bridgeHost
             }
             DetailItem {
+                visible: hue.configured
                 label: qsTr("Status")
                 value: {
                     switch (hue.state) {
@@ -131,7 +143,7 @@ Page {
             Label {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * x
-                visible: hue.lastError !== "" && hue.state !== HueClient.Connected
+                visible: hue.configured && hue.lastError !== "" && hue.state !== HueClient.Connected
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.errorColor
@@ -146,10 +158,17 @@ Page {
             ButtonLayout {
                 width: parent.width
                 Button {
+                    visible: !hue.configured
+                    text: qsTr("Connect a bridge")
+                    onClicked: pageStack.push(Qt.resolvedUrl("SetupPage.qml"))
+                }
+                Button {
+                    visible: hue.configured
                     text: qsTr("Reconnect")
                     onClicked: hue.reconnect()
                 }
                 Button {
+                    visible: hue.configured
                     text: qsTr("Forget bridge")
                     onClicked: remorse.execute(qsTr("Forgetting bridge"), function() { hue.forget() })
                 }
@@ -163,6 +182,7 @@ Page {
             Label {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * x
+                visible: hue.configured
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryHighlightColor

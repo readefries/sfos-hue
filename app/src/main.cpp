@@ -5,6 +5,7 @@
 #include "hueclient.h"
 #include "huediscovery.h"
 #include "huemodels.h"
+#include "mqttschedules.h"
 #include "hueresourcestore.h"
 
 #include <sailfishapp.h>
@@ -40,10 +41,12 @@ int main(int argc, char *argv[])
     qmlRegisterUncreatableType<HueClient>(uri, 1, 0, "HueClient", global);
     qmlRegisterUncreatableType<HueResourceStore>(uri, 1, 0, "ResourceStore", global);
     qmlRegisterUncreatableType<HueDiscovery>(uri, 1, 0, "Discovery", global);
+    qmlRegisterUncreatableType<MqttSchedules>(uri, 1, 0, "MqttSchedules", global);
     qmlRegisterType<HueRoomModel>(uri, 1, 0, "RoomModel");
     qmlRegisterType<HueLightModel>(uri, 1, 0, "LightModel");
     qmlRegisterType<HueSceneModel>(uri, 1, 0, "SceneModel");
     qmlRegisterType<HueSensorModel>(uri, 1, 0, "SensorModel");
+    qmlRegisterType<HueScheduleModel>(uri, 1, 0, "ScheduleModel");
 
     HueClient hue;
     QObject::connect(app.data(), &QGuiApplication::applicationStateChanged, &hue,

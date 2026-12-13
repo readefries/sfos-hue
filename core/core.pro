@@ -21,6 +21,7 @@ HEADERS += \
     huetls.h \
     localgroups.h \
     mqttclient.h \
+    mqttschedules.h \
     zigbee2mqtt.h
 
 SOURCES += \
@@ -39,4 +40,5 @@ SOURCES += \
     huetls.cpp \
     localgroups.cpp \
     mqttclient.cpp \
+    mqttschedules.cpp \
     zigbee2mqtt.cpp
