@@ -251,6 +251,8 @@ void HueClient::setApplicationActive(bool active)
         if (isConfigured())
             m_bridge->reconnectNow();
         m_mqtt->reconnectNow();
+    } else {
+        m_mqtt->checkAlive();
     }
     m_inactiveSince = 0;
 }

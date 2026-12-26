@@ -241,6 +241,48 @@ private slots:
         QTRY_VERIFY(away.pongs > 0);
     }
 
+    void mqttCommandSurvivesNetworkChange()
+    {
+        FakeMqttBroker home;
+        FakeMqttBroker away;
+        MqttConfig config = home.config();
+        config.remote = away.remoteConfig().remote;
+        MqttClient client;
+        client.setConfig(config);
+        client.setLocalTimeout(100);
+        client.setProbeTimeout(300);
+        client.start();
+        QTRY_COMPARE(client.state(), MqttClient::Connected);
+        for (const char *payload : {"1", "2", "3"})
+            QVERIFY(client.publish(QStringLiteral("z/lamp/set"), payload));
+        QTRY_COMPARE(home.publishedTo(QStringLiteral("z/lamp/set")).size(), 3);
+        QTest::qWait(500);
+        QCOMPARE(home.connects, 1); // answered, so left alone
+
+        // The network goes; the connection looks fine.
+        home.deaf = true;
+        home.close();
+        QVERIFY(client.publish(QStringLiteral("z/lamp/set"), "off"));
+        QVERIFY(client.publish(QStringLiteral("z/lamp/set"), "on"));
+        QVERIFY(client.publish(QStringLiteral("z/other/set"), "on"));
+        QTRY_COMPARE_WITH_TIMEOUT(away.published.size(), 2, 3000);
+        QVERIFY(client.isRemote());
+        QCOMPARE(away.publishedTo(QStringLiteral("z/lamp/set")).size(), 1);
+        QCOMPARE(away.publishedTo(QStringLiteral("z/lamp/set")).first().payload, QByteArray("on"));
+
+        // Arrived, so not again on the next connection.
+        QTest::qWait(200);
+        away.dropClients();
+        QTRY_COMPARE_WITH_TIMEOUT(away.connects, 2, 5000);
+        QTest::qWait(300);
+        QCOMPARE(away.published.size(), 2);
+
+        // Coming to the front looks too, without a command.
+        away.deaf = true;
+        client.checkAlive();
+        QTRY_VERIFY_WITH_TIMEOUT(client.state() != MqttClient::Connected, 2000);
+    }
+
     void mqttHomeDoesNotAnswer()
     {
         // On mobile data the address at home doesn't refuse, it just stays silent.

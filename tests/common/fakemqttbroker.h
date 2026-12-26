@@ -25,6 +25,7 @@ public:
     QString user, password;     // what was connected with, last
     int connAckCode = 0;
     bool answerPings = true;
+    bool deaf = false;          // connections stay, but nothing gets through, as when the network is gone
     int httpStatus = 101;       // what those get
     int webSockets = 0;
     int connects = 0;
@@ -119,6 +120,10 @@ protected:
         });
         connect(socket, &QTcpSocket::disconnected, socket, &QObject::deleteLater);
         connect(socket, &QTcpSocket::readyRead, this, [this, socket, parser]() {
+            if (deaf) {
+                socket->readAll();
+                return;
+            }
             for (const Mqtt::Packet &packet : parser->feed(unwrap(socket, socket->readAll())))
                 handle(socket, packet);
         });

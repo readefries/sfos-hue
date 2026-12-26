@@ -108,18 +108,24 @@ public:
     void setTimeout(int msecs);
     // How long the broker at home gets when there's a remote address too.
     void setLocalTimeout(int msecs) { m_localTimeout = msecs; }
+    // How long the broker gets to answer checkAlive().
+    void setProbeTimeout(int msecs) { m_probe.setInterval(msecs); }
 
     // Kept, and subscribed again after every reconnect.
     void subscribe(const QString &topicFilter);
     // Takes effect on the next connect.
     void clearSubscriptions() { m_subscriptions.clear(); }
-    // QoS 0: false (and nothing sent) when not connected.
+    // QoS 0: false (and nothing sent) when not connected. When the connection turns out to be
+    // dead (the phone changed networks), it's sent again over the next one.
     bool publish(const QString &topic, const QByteArray &payload, bool retain = false);
 
 public slots:
     void start();
     void stop();
     void reconnectNow();
+    // Reconnects right away if the broker doesn't answer. A network that's gone doesn't close
+    // the connection; without this it takes the keep-alive to notice.
+    void checkAlive();
 
 signals:
     void stateChanged(MqttClient::State state);
@@ -132,6 +138,8 @@ private:
     void connectTo(bool remote);
     void send(const QByteArray &packet);
     void sendConnect();
+    void sendPing();
+    void onPong();
     void onReadyRead();
     void handle(const Mqtt::Packet &packet);
     void fail(const QString &error);
@@ -149,8 +157,19 @@ private:
     quint16 m_nextPacketId = 1;
     bool m_awaitingPong = false;
 
+    // Published, but not known to have arrived. A pong says that everything before its ping has.
+    struct Unconfirmed {
+        QString topic;
+        QByteArray packet;
+        qint64 at;
+        bool pinged;    // there's been a ping after it
+    };
+    QList<Unconfirmed> m_unconfirmed;
+    int m_pings = 0;    // without a pong yet
+
     QTimer m_reconnectTimer;
     QTimer m_watchdog;  // connecting takes too long
+    QTimer m_probe;     // for checkAlive()
     QTimer m_keepAlive; // ping, and notice when the pong doesn't come
     int m_timeout = 15 * 1000;
     int m_localTimeout = 1500;

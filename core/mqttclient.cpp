@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "mqttclient.h"
 
+#include <QDateTime>
 #include <QSslSocket>
 #include <QUuid>
+
+// A command this old is no longer what anyone is waiting for.
+static const qint64 kResendWithinMsecs = 15 * 1000;
 
 namespace Mqtt {
 
@@ -171,8 +175,12 @@ MqttClient::MqttClient(QObject *parent)
             return;
         }
         m_awaitingPong = true;
-        send(Mqtt::pingPacket());
+        sendPing();
     });
+
+    m_probe.setSingleShot(true);
+    m_probe.setInterval(2000);
+    connect(&m_probe, &QTimer::timeout, this, &MqttClient::start);
 }
 
 MqttClient::~MqttClient()
@@ -215,8 +223,46 @@ bool MqttClient::publish(const QString &topic, const QByteArray &payload, bool r
 {
     if (m_state != Connected || !m_socket)
         return false;
-    send(Mqtt::publishPacket(topic, payload, retain));
+    const QByteArray packet = Mqtt::publishPacket(topic, payload, retain);
+    // Only the latest for a topic matters.
+    for (int i = m_unconfirmed.size() - 1; i >= 0; --i) {
+        if (m_unconfirmed.at(i).topic == topic)
+            m_unconfirmed.removeAt(i);
+    }
+    m_unconfirmed.append({topic, packet, QDateTime::currentMSecsSinceEpoch(), false});
+    send(packet);
+    checkAlive();
     return true;
+}
+
+void MqttClient::checkAlive()
+{
+    // One at a time; onPong() sees to what was published in the meantime.
+    if (m_state == Connected && !m_probe.isActive()) {
+        sendPing();
+        m_probe.start();
+    }
+}
+
+void MqttClient::sendPing()
+{
+    for (Unconfirmed &message : m_unconfirmed)
+        message.pinged = true;
+    ++m_pings;
+    send(Mqtt::pingPacket());
+}
+
+void MqttClient::onPong()
+{
+    if (m_pings > 0 && --m_pings > 0)
+        return;
+    m_probe.stop();
+    for (int i = m_unconfirmed.size() - 1; i >= 0; --i) {
+        if (m_unconfirmed.at(i).pinged)
+            m_unconfirmed.removeAt(i);
+    }
+    if (!m_unconfirmed.isEmpty())
+        checkAlive();
 }
 
 void MqttClient::start()
@@ -232,6 +278,7 @@ void MqttClient::stop()
         m_socket->flush();
     }
     teardown();
+    m_unconfirmed.clear();
     m_reconnectDelay = m_initialDelay;
     setState(Idle);
 }
@@ -356,6 +403,8 @@ void MqttClient::onReadyRead()
 void MqttClient::handle(const Mqtt::Packet &packet)
 {
     m_awaitingPong = false; // anything at all shows the connection is alive
+    if (m_probe.isActive())
+        m_probe.start();
     switch (packet.type) {
     case Mqtt::ConnAck: {
         const int code = packet.body.size() >= 2 ? quint8(packet.body.at(1)) : -1;
@@ -378,6 +427,15 @@ void MqttClient::handle(const Mqtt::Packet &packet)
             m_keepAlive.start(m_keepAliveSecs * 1000);
         setState(Connected);
         emit connected();
+        // What the last connection may have lost.
+        for (int i = m_unconfirmed.size() - 1; i >= 0; --i) {
+            if (QDateTime::currentMSecsSinceEpoch() - m_unconfirmed.at(i).at > kResendWithinMsecs)
+                m_unconfirmed.removeAt(i);
+        }
+        for (const Unconfirmed &message : m_unconfirmed)
+            send(message.packet);
+        if (!m_unconfirmed.isEmpty())
+            checkAlive();
         break;
     }
     case Mqtt::Publish: {
@@ -387,6 +445,9 @@ void MqttClient::handle(const Mqtt::Packet &packet)
             emit messageReceived(topic, payload);
         break;
     }
+    case Mqtt::PingResp:
+        onPong();
+        break;
     case Mqtt::SubAck:
         for (int i = 2; i < packet.body.size(); ++i) {
             if (quint8(packet.body.at(i)) == 0x80) {
@@ -422,6 +483,8 @@ void MqttClient::teardown()
 {
     m_watchdog.stop();
     m_keepAlive.stop();
+    m_probe.stop();
+    m_pings = 0;
     m_reconnectTimer.stop();
     // Clear the pointer first: abort() emits signals whose handlers must ignore it.
     QTcpSocket *socket = m_socket;

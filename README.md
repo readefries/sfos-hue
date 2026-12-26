@@ -58,7 +58,9 @@ What's in `core/`:
 - `HueColor`: sRGB ↔ CIE xy, clamping to each lamp's gamut, mirek → display colour.
 - `MqttClient`: the bit of MQTT 3.1.1 needed (Qt 5.6 has no QtMqtt): user name and password,
   subscribe, QoS 0, keep-alive, reconnecting with backoff. Every attempt tries the broker at home
-  first (1.5 s), then the remote address if there is one.
+  first (1.5 s), then the remote address if there is one. A
+  network that's gone doesn't close connections, so after each command a ping checks that the broker
+  still answers; if not, it reconnects and sends the command again.
 - `WebSocket`: the client side of WebSocket, for MQTT through a web server. Sailfish's QtWebSockets
   is 5.5, which can't ask for the `mqtt` subprotocol.
 - `ClientCert`: the client certificate (mutual TLS), imported from a `.p12`. Only the remote address
