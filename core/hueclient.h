@@ -2,12 +2,14 @@
 #ifndef HUECLIENT_H
 #define HUECLIENT_H
 
+#include "clientcert.h"
 #include "huebridge.h"
 // Not just declared: Qt 6 wants the types of pointer properties complete.
 #include "huediscovery.h"
 #include "hueresourcestore.h"
 #include "mqttschedules.h"
 
+#include <QDateTime>
 #include <QColor>
 #include <QJsonArray>
 #include <QJsonObject>
@@ -20,6 +22,7 @@ class HueCommandQueue;
 class HuePairing;
 class LocalGroups;
 class MqttClient;
+struct MqttConfig;
 class QNetworkAccessManager;
 class QNetworkReply;
 class QSettings;
@@ -63,6 +66,15 @@ class HueClient : public QObject
     Q_PROPERTY(QString mqttBaseTopic READ mqttBaseTopic NOTIFY mqttConfigChanged)
     Q_PROPERTY(MqttState mqttState READ mqttState NOTIFY mqttStateChanged)
     Q_PROPERTY(QString mqttError READ mqttError NOTIFY mqttStateChanged)
+    // The same broker from elsewhere, and the certificate its server wants to see.
+    Q_PROPERTY(bool mqttAway READ isMqttAway NOTIFY mqttStateChanged)
+    Q_PROPERTY(QString remoteAddress READ remoteAddress NOTIFY mqttConfigChanged)
+    Q_PROPERTY(QString certificateName READ certificateName NOTIFY mqttConfigChanged)
+    Q_PROPERTY(QDateTime certificateExpiry READ certificateExpiry NOTIFY mqttConfigChanged)
+    // The outcome of checkRemote(): checking, then a message that is good news or not.
+    Q_PROPERTY(bool checking READ isChecking NOTIFY checkChanged)
+    Q_PROPERTY(bool checkOk READ isCheckOk NOTIFY checkChanged)
+    Q_PROPERTY(QString checkMessage READ checkMessage NOTIFY checkChanged)
 public:
     enum State {
         NotConfigured,
@@ -185,6 +197,23 @@ public:
                                    const QString &password, const QString &baseTopic);
     Q_INVOKABLE void forgetMqtt();
 
+    bool isMqttAway() const;
+    QString remoteAddress() const;
+    QString certificateName() const { return m_certificate.name(); }
+    QDateTime certificateExpiry() const { return m_certificate.expiry(); }
+    bool isChecking() const { return m_checker != nullptr; }
+    bool isCheckOk() const { return m_checkOk; }
+    QString checkMessage() const { return m_checkMessage; }
+    // A name will do; wss:// is assumed. Empty for only at home.
+    Q_INVOKABLE void setRemoteAddress(const QString &address);
+    Q_INVOKABLE QString findCertificateFile() const { return ClientCert::findFile(); }
+    // "" when it worked, otherwise what went wrong.
+    Q_INVOKABLE QString importCertificate(const QString &path, const QString &password);
+    Q_INVOKABLE void removeCertificate();
+    // Tries the remote address, also when the broker is reachable at home.
+    Q_INVOKABLE void checkRemote();
+    Q_INVOKABLE void clearCheck() { setCheck(nullptr, false, QString()); }
+
 public slots:
     // From the application's state: after a while in the background (or asleep), the stream may
     // be dead without anyone noticing, so becoming active reconnects.
@@ -202,6 +231,7 @@ signals:
     void coverActionsChanged();
     void mqttConfigChanged();
     void mqttStateChanged();
+    void checkChanged();
 
 private:
     QJsonArray sceneActions(const QString &groupId) const;
@@ -213,7 +243,9 @@ private:
     // Like command(), but a room or zone stands for its lights.
     void lightCommand(const QString &target, const QJsonObject &body, const QJsonObject &optimistic = QJsonObject());
     void applyConfig();
+    MqttConfig mqttConfig() const;
     void applyMqttConfig();
+    void setCheck(MqttClient *checker, bool ok, const QString &message);
     void updateState();
     void setLastError(const QString &error);
     void setPairing(PairingState state, int secondsLeft, const QString &error);
@@ -229,7 +261,11 @@ private:
     Zigbee2Mqtt *m_zigbee;
     MqttSchedules *m_schedules;
     LocalGroups *m_local;
+    ClientCert m_certificate;
     QString m_mqttError;
+    MqttClient *m_checker = nullptr;
+    bool m_checkOk = false;
+    QString m_checkMessage;
     State m_state = NotConfigured;
     QString m_lastError;
     PairingState m_pairingState = PairingIdle;

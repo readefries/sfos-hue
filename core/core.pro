@@ -6,6 +6,7 @@ CONFIG += staticlib
 QT = core network gui
 
 HEADERS += \
+    clientcert.h \
     huebridge.h \
     hueclient.h \
     huecolor.h \
@@ -22,9 +23,11 @@ HEADERS += \
     localgroups.h \
     mqttclient.h \
     mqttschedules.h \
+    websocket.h \
     zigbee2mqtt.h
 
 SOURCES += \
+    clientcert.cpp \
     huebridge.cpp \
     hueclient.cpp \
     huecolor.cpp \
@@ -41,4 +44,5 @@ SOURCES += \
     localgroups.cpp \
     mqttclient.cpp \
     mqttschedules.cpp \
+    websocket.cpp \
     zigbee2mqtt.cpp

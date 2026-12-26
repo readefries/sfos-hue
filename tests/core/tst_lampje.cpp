@@ -15,6 +15,7 @@
 #include "huessestream.h"
 #include "mqttclient.h"
 #include "mqttschedules.h"
+#include "websocket.h"
 #include "zigbee2mqtt.h"
 
 #include <QElapsedTimer>
@@ -177,6 +178,153 @@ private slots:
 
         client.stop();
         QCOMPARE(client.state(), MqttClient::Idle);
+    }
+
+    void webSocketFrames()
+    {
+        // The example from RFC 6455, 1.3.
+        QCOMPARE(WebSocket::acceptFor("dGhlIHNhbXBsZSBub25jZQ=="), QByteArray("s3pPLMBiTxaQ9kYGzzhZRbK+xOo="));
+        const QByteArray shake = WebSocket::handshake(QUrl(QStringLiteral("wss://lights.example")), "k");
+        QVERIFY(shake.startsWith("GET / HTTP/1.1\r\nHost: lights.example\r\n"));
+
+        for (int size : {0, 125, 126, 65535, 65536, 200000}) {
+            WebSocket::Reader reader;
+            reader.start("k");
+            const QByteArray body(size, 'x');
+            const QByteArray all = "HTTP/1.1 101 Switching\r\nSec-WebSocket-Accept: " + WebSocket::acceptFor("k")
+                    + "\r\n\r\n" + WebSocket::frame(body, WebSocket::Binary, false);
+            QByteArray got;
+            for (int i = 0; i < all.size(); i += 1000)
+                got += reader.feed(all.mid(i, 1000));
+            QVERIFY(reader.isOpen() && !reader.failed());
+            QCOMPARE(got, body);
+            QVERIFY(reader.feed(WebSocket::frame(QByteArray(), WebSocket::Close, false)).isEmpty());
+            QVERIFY(reader.failed());
+        }
+
+        WebSocket::Reader liar;
+        liar.start("k");
+        liar.feed("HTTP/1.1 101 X\r\nSec-WebSocket-Accept: nope\r\n\r\n");
+        QVERIFY(liar.failed() && !liar.isOpen());
+    }
+
+    void mqttAwayFromHome()
+    {
+        FakeMqttBroker home;
+        FakeMqttBroker away;
+        away.retained.insert(QStringLiteral("z/retained"), "kept");
+        MqttConfig config = home.config();
+        config.remote = away.remoteConfig().remote;
+        MqttClient client;
+        client.setConfig(config);
+        client.setReconnectDelays(10, 50);
+        client.setLocalTimeout(200);
+        client.subscribe(QStringLiteral("z/#"));
+        QSignalSpy errors(&client, &MqttClient::errorOccurred);
+        QSignalSpy messages(&client, &MqttClient::messageReceived);
+
+        // At home, the other one isn't bothered.
+        client.start();
+        QTRY_COMPARE(client.state(), MqttClient::Connected);
+        QVERIFY(!client.isRemote());
+        QCOMPARE(away.webSockets, 0);
+
+        // Out of the door: nothing listens there any more.
+        home.close();
+        home.dropClients();
+        QTRY_VERIFY(client.isRemote() && client.state() == MqttClient::Connected);
+        QCOMPARE(errors.size(), 1); // only the lost connection
+        QTRY_COMPARE(messages.size(), 1);
+        QCOMPARE(messages.at(0).at(1).toByteArray(), QByteArray("kept"));
+        QVERIFY(client.publish(QStringLiteral("z/lamp/set"), "{}"));
+        QTRY_COMPARE(away.publishedTo(QStringLiteral("z/lamp/set")).size(), 1);
+        QTRY_VERIFY(away.pongs > 0);
+    }
+
+    void mqttHomeDoesNotAnswer()
+    {
+        // On mobile data the address at home doesn't refuse, it just stays silent.
+        QTcpServer silent;
+        QVERIFY(silent.listen(QHostAddress::LocalHost));
+        FakeMqttBroker away;
+        MqttConfig config = away.remoteConfig();
+        config.host = QStringLiteral("127.0.0.1");
+        config.port = silent.serverPort();
+        MqttClient client;
+        client.setConfig(config);
+        client.setLocalTimeout(100);
+        client.start();
+        QTRY_VERIFY_WITH_TIMEOUT(client.isRemote() && client.state() == MqttClient::Connected, 2000);
+    }
+
+    void mqttAwayRefused()
+    {
+        FakeMqttBroker away;
+        away.httpStatus = 403;
+        QTemporaryDir dir;
+        HueClient client(dir.path() + QStringLiteral("/lampje.conf"));
+        client.checkRemote();
+        QVERIFY(!client.isChecking() && !client.isCheckOk() && !client.checkMessage().isEmpty());
+
+        client.setMqttConfig(QStringLiteral("127.0.0.1"), 1, QString(), QString(), QString());
+        client.setRemoteAddress(away.remoteConfig().remote.toString());
+        client.checkRemote();
+        QVERIFY(client.isChecking());
+        QTRY_VERIFY(!client.isChecking());
+        QVERIFY(!client.isCheckOk());
+        QVERIFY2(client.checkMessage().contains(QStringLiteral("needs a client certificate")),
+                 qPrintable(client.checkMessage()));
+        QVERIFY(!client.isOnline());
+
+        const QString p12 = QStringLiteral(FIXTURE_DIR "/mtls/client.p12");
+        QVERIFY(!client.importCertificate(p12, QStringLiteral("wrong")).isEmpty());
+        QCOMPARE(client.importCertificate(p12, QStringLiteral("test")), QString());
+        QCOMPARE(client.certificateName(), QStringLiteral("test-phone"));
+        client.checkRemote();
+        QTRY_VERIFY(!client.isChecking());
+        QVERIFY2(client.checkMessage().contains(QStringLiteral("doesn't accept")), qPrintable(client.checkMessage()));
+
+        away.httpStatus = 101;
+        client.checkRemote();
+        QTRY_VERIFY(!client.isChecking());
+        QVERIFY(client.isCheckOk());
+        QTRY_VERIFY_WITH_TIMEOUT(client.isMqttAway(), 10000);
+        QVERIFY(client.isOnline());
+
+        client.setRemoteAddress(QStringLiteral("https://lights.example"));
+        QCOMPARE(client.remoteAddress(), QStringLiteral("wss://lights.example"));
+        QVERIFY(!client.isCheckOk());
+    }
+
+    // Against the real thing, if there is one: LAMPJE_TEST_REMOTE=wss://localhost:...,
+    // with the certificates from tests/common/mtls.
+    void mqttRealServer()
+    {
+        const QString url = QString::fromLocal8Bit(qgetenv("LAMPJE_TEST_REMOTE"));
+        if (url.isEmpty())
+            QSKIP("no server given");
+        const QSslConfiguration before = QSslConfiguration::defaultConfiguration();
+        QSslConfiguration trusting = before;
+        trusting.setCaCertificates(QSslCertificate::fromPath(QStringLiteral(FIXTURE_DIR "/mtls/server.pem")));
+        QTemporaryDir dir;
+        {
+            HueClient untrusting(dir.path() + QStringLiteral("/lampje.conf"));
+            untrusting.setMqttConfig(QStringLiteral("127.0.0.1"), 1, QString(), QString(), QString());
+            untrusting.setRemoteAddress(url);
+            untrusting.checkRemote();
+            QTRY_VERIFY(!untrusting.isChecking());
+            QVERIFY(!untrusting.isCheckOk());
+            qDebug() << "unknown server:" << untrusting.checkMessage();
+        }
+        QSslConfiguration::setDefaultConfiguration(trusting);
+        HueClient client(dir.path() + QStringLiteral("/lampje.conf"));
+        client.importCertificate(QStringLiteral(FIXTURE_DIR "/mtls/client.p12"), QStringLiteral("test"));
+        client.checkRemote();
+        QTRY_VERIFY(!client.isChecking());
+        QVERIFY2(client.isCheckOk(), qPrintable(client.checkMessage()));
+        QTRY_VERIFY_WITH_TIMEOUT(client.isMqttAway(), 10000);
+        QTRY_VERIFY(client.store()->idsOfType(QStringLiteral("light")).size() > 0);
+        QSslConfiguration::setDefaultConfiguration(before);
     }
 
     void mqttClientRefused()

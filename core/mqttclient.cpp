@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "mqttclient.h"
 
-#include <QTcpSocket>
+#include <QSslSocket>
 #include <QUuid>
 
 namespace Mqtt {
@@ -161,7 +161,6 @@ MqttClient::MqttClient(QObject *parent)
     connect(&m_reconnectTimer, &QTimer::timeout, this, &MqttClient::open);
 
     m_watchdog.setSingleShot(true);
-    m_watchdog.setInterval(15 * 1000);
     connect(&m_watchdog, &QTimer::timeout, this, [this]() {
         fail(tr("The MQTT broker did not respond"));
     });
@@ -172,8 +171,7 @@ MqttClient::MqttClient(QObject *parent)
             return;
         }
         m_awaitingPong = true;
-        if (m_socket)
-            m_socket->write(Mqtt::pingPacket());
+        send(Mqtt::pingPacket());
     });
 }
 
@@ -201,7 +199,7 @@ void MqttClient::setKeepAlive(int secs)
 
 void MqttClient::setTimeout(int msecs)
 {
-    m_watchdog.setInterval(msecs);
+    m_timeout = msecs;
 }
 
 void MqttClient::subscribe(const QString &topicFilter)
@@ -210,14 +208,14 @@ void MqttClient::subscribe(const QString &topicFilter)
         return;
     m_subscriptions.append(topicFilter);
     if (m_state == Connected)
-        m_socket->write(Mqtt::subscribePacket(m_nextPacketId++, QStringList(topicFilter)));
+        send(Mqtt::subscribePacket(m_nextPacketId++, QStringList(topicFilter)));
 }
 
 bool MqttClient::publish(const QString &topic, const QByteArray &payload, bool retain)
 {
     if (m_state != Connected || !m_socket)
         return false;
-    m_socket->write(Mqtt::publishPacket(topic, payload, retain));
+    send(Mqtt::publishPacket(topic, payload, retain));
     return true;
 }
 
@@ -230,7 +228,7 @@ void MqttClient::start()
 void MqttClient::stop()
 {
     if (m_socket && m_state == Connected) {
-        m_socket->write(Mqtt::disconnectPacket());
+        send(Mqtt::disconnectPacket());
         m_socket->flush();
     }
     teardown();
@@ -247,20 +245,35 @@ void MqttClient::reconnectNow()
 
 void MqttClient::open()
 {
-    if (!m_config.isValid())
-        return;
+    if (m_config.isValid())
+        connectTo(!m_config.hasLocal());
+}
+
+void MqttClient::connectTo(bool remote)
+{
     teardown();
+    m_remote = remote;
     setState(Connecting);
     m_parser.reset();
     m_awaitingPong = false;
-    m_socket = new QTcpSocket(this);
-    QTcpSocket *socket = m_socket;
-    connect(socket, &QTcpSocket::connected, this, [this, socket]() {
-        // Unique, so a second phone (or a stale session) doesn't kick this one off.
-        const QString clientId = QStringLiteral("lampje-")
-                + QUuid::createUuid().toString().mid(1, 8);
-        socket->write(Mqtt::connectPacket(clientId, m_config.user, m_config.password, m_keepAliveSecs));
-    });
+    const bool encrypted = remote && m_config.remote.scheme() == QLatin1String("wss");
+    QSslSocket *socket = new QSslSocket(this); // a plain socket until told otherwise
+    m_socket = socket;
+    auto ready = [this, socket]() {
+        if (socket != m_socket)
+            return;
+        if (!m_remote) {
+            sendConnect();
+            return;
+        }
+        const QByteArray key = QUuid::createUuid().toRfc4122().toBase64();
+        m_webSocket.start(key);
+        socket->write(WebSocket::handshake(m_config.remote, key));
+    };
+    if (encrypted)
+        connect(socket, &QSslSocket::encrypted, this, ready);
+    else
+        connect(socket, &QTcpSocket::connected, this, ready);
     connect(socket, &QTcpSocket::readyRead, this, &MqttClient::onReadyRead);
     connect(socket, &QTcpSocket::disconnected, this, [this, socket]() {
         if (socket == m_socket)
@@ -276,15 +289,57 @@ void MqttClient::open()
             return; // disconnected() handles that
         fail(socket->errorString());
     });
-    m_watchdog.start();
-    socket->connectToHost(m_config.host, quint16(m_config.port));
+    m_watchdog.start(!remote && m_config.hasRemote() ? qMin(m_localTimeout, m_timeout) : m_timeout);
+    if (!remote) {
+        socket->connectToHost(m_config.host, quint16(m_config.port));
+    } else if (encrypted) {
+        socket->setSslConfiguration(m_config.ssl);
+        socket->connectToHostEncrypted(m_config.remote.host(), quint16(m_config.remote.port(443)));
+    } else {
+        socket->connectToHost(m_config.remote.host(), quint16(m_config.remote.port(80)));
+    }
+}
+
+void MqttClient::send(const QByteArray &packet)
+{
+    if (m_socket)
+        m_socket->write(m_remote ? WebSocket::frame(packet) : packet);
+}
+
+void MqttClient::sendConnect()
+{
+    // Unique, so a second phone (or a stale session) doesn't kick this one off.
+    const QString clientId = QStringLiteral("lampje-") + QUuid::createUuid().toString().mid(1, 8);
+    send(Mqtt::connectPacket(clientId, m_config.user, m_config.password, m_keepAliveSecs));
 }
 
 void MqttClient::onReadyRead()
 {
     if (!m_socket)
         return;
-    const QList<Mqtt::Packet> packets = m_parser.feed(m_socket->readAll());
+    QByteArray bytes = m_socket->readAll();
+    bool closed = false;
+    if (m_remote) {
+        const bool wasOpen = m_webSocket.isOpen();
+        bytes = m_webSocket.feed(bytes);
+        const QByteArray replies = m_webSocket.takeReplies();
+        if (!replies.isEmpty())
+            m_socket->write(replies);
+        closed = m_webSocket.failed();
+        if (!wasOpen && closed) {
+            const int status = m_webSocket.httpStatus();
+            if (status == 403)
+                fail(m_config.ssl.localCertificate().isNull()
+                     ? tr("Away from home this needs a client certificate")
+                     : tr("The server doesn't accept this client certificate"));
+            else
+                fail(tr("There's no MQTT broker at this address (%1)").arg(status));
+            return;
+        }
+        if (!wasOpen && m_webSocket.isOpen())
+            sendConnect();
+    }
+    const QList<Mqtt::Packet> packets = m_parser.feed(bytes);
     if (m_parser.failed()) {
         fail(tr("The MQTT broker sent something unexpected"));
         return;
@@ -294,6 +349,8 @@ void MqttClient::onReadyRead()
         if (!m_socket)
             return; // handling it ended the connection
     }
+    if (closed)
+        fail(tr("The MQTT broker closed the connection"));
 }
 
 void MqttClient::handle(const Mqtt::Packet &packet)
@@ -316,7 +373,7 @@ void MqttClient::handle(const Mqtt::Packet &packet)
         m_watchdog.stop();
         m_reconnectDelay = m_initialDelay;
         if (!m_subscriptions.isEmpty())
-            m_socket->write(Mqtt::subscribePacket(m_nextPacketId++, m_subscriptions));
+            send(Mqtt::subscribePacket(m_nextPacketId++, m_subscriptions));
         if (m_keepAliveSecs > 0)
             m_keepAlive.start(m_keepAliveSecs * 1000);
         setState(Connected);
@@ -345,6 +402,10 @@ void MqttClient::handle(const Mqtt::Packet &packet)
 
 void MqttClient::fail(const QString &error)
 {
+    if (m_state == Connecting && !m_remote && m_config.hasRemote()) {
+        connectTo(true); // not at home, it seems
+        return;
+    }
     teardown();
     emit errorOccurred(error);
     scheduleReconnect();

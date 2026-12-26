@@ -63,9 +63,10 @@ Page {
         header: PageHeader {
             title: hue.bridgeName || "Lampje"
             description: {
+                // Away from home there's no bridge, which is fine as long as the broker is there.
                 switch (hue.state) {
-                case HueClient.Connecting: return qsTr("Connecting…")
-                case HueClient.Reconnecting: return hue.lastError || qsTr("Reconnecting…")
+                case HueClient.Connecting: return hue.online ? "" : qsTr("Connecting…")
+                case HueClient.Reconnecting: return hue.online ? "" : hue.lastError || qsTr("Reconnecting…")
                 case HueClient.Unauthorized:
                 case HueClient.Untrusted: return hue.lastError
                 default: return ""
@@ -119,7 +120,7 @@ Page {
     }
 
     PageBusyIndicator {
-        running: rooms.count === 0
+        running: rooms.count === 0 && !hue.online
                  && (hue.state === HueClient.Connecting || hue.state === HueClient.Reconnecting)
     }
 }

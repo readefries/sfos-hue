@@ -49,6 +49,7 @@ DISTFILES += \
     qml/components/LightIcon.qml \
     qml/components/RoomIcon.qml \
     qml/cover/CoverPage.qml \
+    qml/pages/AwayPage.qml \
     qml/pages/CoverActionPage.qml \
     qml/pages/EditDialog.qml \
     qml/pages/LightPage.qml \

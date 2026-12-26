@@ -13,12 +13,14 @@ Zigbee lights and sensors paired with [zigbee2mqtt](https://www.zigbee2mqtt.io/)
 an MQTT broker (Settings, Zigbee): they can go into the bridge's rooms and zones, or into rooms of
 Lampje's own, and switch along with the Hue lights there.
 
+Those Zigbee lights also work away from home, without a VPN: see [Away from home](#away-from-home).
+
 ## Layout
 
 | Path    | What |
 |---------|------|
 | `core/` | Static library, Qt Core/Gui/Network only, so it's testable on its own. |
-| `app/`  | `harbour-lampje`, the Silica UI. Sailjail permission: `Internet`. |
+| `app/`  | `harbour-lampje`, the Silica UI. Sailjail permissions: `Internet`, `Downloads`. |
 | `desktop/` | `lampje`, the Kirigami UI for the desktop (Qt 6), sharing `app/`'s JS helpers and icons. |
 | `flatpak/` | The desktop app's Flatpak manifest, on KDE's runtime. |
 | `tests/`| Qt Test suite for `core`, against an in-process fake bridge (`tests/common/fakehuebridge.h`) and MQTT broker (`fakemqttbroker.h`). |
@@ -55,7 +57,12 @@ What's in `core/`:
   so the usual checks always fail. It is pinned (SHA-256) when pairing and must match afterwards.
 - `HueColor`: sRGB ↔ CIE xy, clamping to each lamp's gamut, mirek → display colour.
 - `MqttClient`: the bit of MQTT 3.1.1 needed (Qt 5.6 has no QtMqtt): user name and password,
-  subscribe, QoS 0, keep-alive, reconnecting with backoff.
+  subscribe, QoS 0, keep-alive, reconnecting with backoff. Every attempt tries the broker at home
+  first (1.5 s), then the remote address if there is one.
+- `WebSocket`: the client side of WebSocket, for MQTT through a web server. Sailfish's QtWebSockets
+  is 5.5, which can't ask for the `mqtt` subprotocol.
+- `ClientCert`: the client certificate (mutual TLS), imported from a `.p12`. Only the remote address
+  gets to see it.
 - `Zigbee2Mqtt`: zigbee2mqtt's devices in the store as if the bridge had them, with ids
   `z2m:<ieee address>...`: each light or switch channel a `light`, sensors as `motion`,
   `light_level`, `temperature` and `device_power`, availability as `zigbee_connectivity`. Commands
@@ -66,6 +73,23 @@ What's in `core/`:
 
 Sailfish OS ships Qt 5.6: don't use newer Qt APIs. The desktop builds the same core with Qt 6, so
 it has to compile with both (a few `QT_VERSION` checks).
+
+## Away from home
+
+Settings, Zigbee, Away from home takes the address of a web server that passes WebSocket on to the
+MQTT broker, and a client certificate if it asks for one. Give the broker a separate listener for
+this that can't do more than the app needs; for Mosquitto:
+
+```
+listener 9001
+protocol websockets
+```
+
+with an ACL that allows reading `zigbee2mqtt/#` (not `bridge/info`, which has zigbee2mqtt's settings)
+and writing `zigbee2mqtt/+/set` and `zigbee2mqtt/+/get`, and both for `automations/schedules` if you
+use the Zigbee schedules. The server needs a certificate that Sailfish
+OS trusts. In front of a real server the test `mqttRealServer` runs with
+`LAMPJE_TEST_REMOTE=wss://localhost:...`.
 
 ## Building
 
