@@ -66,7 +66,7 @@ Page {
                 visible: hue.mqttConfigured
                 value: {
                     switch (hue.mqttState) {
-                    case HueClient.MqttConnected: return qsTr("Connected")
+                    case HueClient.MqttConnected: return hue.mqttAway ? qsTr("Connected, away from home") : qsTr("Connected")
                     case HueClient.MqttConnecting: return qsTr("Connecting")
                     case HueClient.MqttReconnecting: return qsTr("Waiting to reconnect")
                     case HueClient.MqttRefused: return qsTr("Refused")
@@ -98,6 +98,12 @@ Page {
                     text: qsTr("Remove")
                     onClicked: remorse.execute(qsTr("Removing broker"), function() { hue.forgetMqtt() })
                 }
+            }
+            ValueButton {
+                visible: hue.mqttConfigured
+                label: qsTr("Away from home")
+                value: hue.remoteAddress.replace("wss://", "") || qsTr("Off")
+                onClicked: pageStack.push(Qt.resolvedUrl("AwayPage.qml"))
             }
             Item {
                 width: 1

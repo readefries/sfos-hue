@@ -15,6 +15,7 @@
 
 #include <QDateTime>
 #include <QDir>
+#include <QFileInfo>
 #include <QJsonObject>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -33,6 +34,7 @@ const QString kMqttHost = QStringLiteral("mqtt/host");
 const QString kMqttPort = QStringLiteral("mqtt/port");
 const QString kMqttUser = QStringLiteral("mqtt/user");
 const QString kMqttPassword = QStringLiteral("mqtt/password");
+const QString kRemote = QStringLiteral("remote/address"); // not under mqtt/, which forgetMqtt() removes
 const QString kMqttBase = QStringLiteral("mqtt/baseTopic");
 
 // Reconnect when coming back after this long; the stream might have died unnoticed.
@@ -70,6 +72,8 @@ HueClient::HueClient(const QString &settingsPath, QObject *parent)
     , m_zigbee(new Zigbee2Mqtt(m_mqtt, m_store, this))
     , m_schedules(new MqttSchedules(m_mqtt, m_zigbee, this))
     , m_local(new LocalGroups(m_settings, m_store, this))
+    , m_certificate(QFileInfo(m_settings->fileName()).absolutePath()
+                    + QStringLiteral("/client-certificate.pem"))
 {
     connect(m_mqtt, &MqttClient::stateChanged, this, [this](MqttClient::State state) {
         if (state == MqttClient::Connected)
@@ -247,6 +251,8 @@ void HueClient::setApplicationActive(bool active)
         if (isConfigured())
             m_bridge->reconnectNow();
         m_mqtt->reconnectNow();
+    } else {
+        m_mqtt->checkAlive();
     }
     m_inactiveSince = 0;
 }
@@ -853,6 +859,100 @@ void HueClient::forgetMqtt()
     emit mqttConfigChanged();
 }
 
+MqttConfig HueClient::mqttConfig() const
+{
+    MqttConfig config;
+    config.host = mqttHost();
+    config.port = mqttPort();
+    config.user = mqttUser();
+    config.password = m_settings->value(kMqttPassword).toString();
+    if (isMqttConfigured() && !remoteAddress().isEmpty()) {
+        config.remote = QUrl(remoteAddress());
+        config.ssl = m_certificate.sslConfiguration();
+    }
+    return config;
+}
+
+bool HueClient::isMqttAway() const
+{
+    return mqttState() == MqttConnected && m_mqtt->isRemote();
+}
+
+QString HueClient::remoteAddress() const
+{
+    return m_settings->value(kRemote).toString();
+}
+
+void HueClient::setRemoteAddress(const QString &address)
+{
+    QString trimmed = address.trimmed();
+    if (trimmed.startsWith(QLatin1String("https://")))
+        trimmed = trimmed.mid(8);
+    if (!trimmed.isEmpty() && !trimmed.contains(QLatin1String("://")))
+        trimmed.prepend(QStringLiteral("wss://"));
+    if (trimmed == remoteAddress())
+        return;
+    m_settings->setValue(kRemote, trimmed);
+    m_settings->sync();
+    clearCheck();
+    applyMqttConfig();
+    emit mqttConfigChanged();
+}
+
+QString HueClient::importCertificate(const QString &path, const QString &password)
+{
+    const QString error = m_certificate.import(path, password);
+    if (error.isEmpty()) {
+        clearCheck();
+        applyMqttConfig();
+        emit mqttConfigChanged();
+    }
+    return error;
+}
+
+void HueClient::removeCertificate()
+{
+    m_certificate.remove();
+    clearCheck();
+    applyMqttConfig();
+    emit mqttConfigChanged();
+}
+
+void HueClient::checkRemote()
+{
+    MqttConfig config = mqttConfig();
+    config.host.clear();
+    if (!config.isValid()) {
+        setCheck(nullptr, false, tr("Set up the broker at home and the address first"));
+        return;
+    }
+    MqttClient *checker = new MqttClient(this);
+    checker->setConfig(config);
+    setCheck(checker, false, QString());
+    connect(checker, &MqttClient::connected, this, [this, checker]() {
+        if (checker == m_checker)
+            setCheck(nullptr, true, tr("Connected"));
+    });
+    connect(checker, &MqttClient::errorOccurred, this, [this, checker](const QString &error) {
+        if (checker == m_checker)
+            setCheck(nullptr, false, error);
+    });
+    checker->start();
+}
+
+void HueClient::setCheck(MqttClient *checker, bool ok, const QString &message)
+{
+    if (m_checker) {
+        // It may be the one calling, so not right now.
+        QTimer::singleShot(0, m_checker, &MqttClient::stop);
+        m_checker->deleteLater();
+    }
+    m_checker = checker;
+    m_checkOk = ok;
+    m_checkMessage = message;
+    emit checkChanged();
+}
+
 void HueClient::applyMqttConfig()
 {
     m_mqtt->stop();
@@ -860,11 +960,7 @@ void HueClient::applyMqttConfig()
     m_zigbee->clear();
     m_schedules->clear();
     m_mqttError.clear();
-    MqttConfig config;
-    config.host = mqttHost();
-    config.port = mqttPort();
-    config.user = mqttUser();
-    config.password = m_settings->value(kMqttPassword).toString();
+    const MqttConfig config = mqttConfig();
     m_mqtt->setConfig(config);
     m_zigbee->setBaseTopic(mqttBaseTopic());
     if (config.isValid())

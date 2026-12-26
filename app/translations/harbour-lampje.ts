@@ -2,6 +2,107 @@
 <!DOCTYPE TS>
 <TS version="2.1">
 <context>
+    <name>AwayPage</name>
+    <message>
+        <location filename="../qml/pages/AwayPage.qml" line="34"/>
+        <source>Away from home</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AwayPage.qml" line="42"/>
+        <source>When the broker isn&apos;t reachable at home, Zigbee lights go through this address (MQTT over WebSocket). Lights on a Hue bridge only work at home.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AwayPage.qml" line="47"/>
+        <source>Address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AwayPage.qml" line="48"/>
+        <source>Address, e.g. lights.example.com</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AwayPage.qml" line="59"/>
+        <source>Save and test</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AwayPage.qml" line="81"/>
+        <source>Client certificate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AwayPage.qml" line="89"/>
+        <source>If your server wants one. Put the .p12 file in Downloads; it can be deleted after importing.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AwayPage.qml" line="93"/>
+        <source>Certificate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AwayPage.qml" line="98"/>
+        <source>Valid until</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AwayPage.qml" line="109"/>
+        <source>Password correct, certificate imported</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AwayPage.qml" line="119"/>
+        <source>Testing the connection…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AwayPage.qml" line="124"/>
+        <source>Found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AwayPage.qml" line="131"/>
+        <source>Password of the file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AwayPage.qml" line="155"/>
+        <source>Import</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AwayPage.qml" line="160"/>
+        <source>Remove</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AwayPage.qml" line="161"/>
+        <source>Removing certificate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AwayPage.qml" line="168"/>
+        <source>Look for a file</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ClientCert</name>
+    <message>
+        <location filename="../../core/clientcert.cpp" line="33"/>
+        <source>Not a certificate file, or the wrong password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/clientcert.cpp" line="35"/>
+        <source>This certificate has expired</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>CoverActionPage</name>
     <message>
         <location filename="../qml/pages/CoverActionPage.qml" line="32"/>
@@ -101,6 +202,19 @@
     <message>
         <location filename="../../core/huebridge.cpp" line="210"/>
         <source>This bridge&apos;s software is too old for this app. Update it in the Hue app (Settings, Software update)</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>HueClient</name>
+    <message>
+        <location filename="../../core/hueclient.cpp" line="924"/>
+        <source>Set up the broker at home and the address first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/hueclient.cpp" line="932"/>
+        <source>Connected</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -212,42 +326,58 @@
 <context>
     <name>MqttClient</name>
     <message>
-        <location filename="../../core/mqttclient.cpp" line="166"/>
+        <location filename="../../core/mqttclient.cpp" line="165"/>
         <source>The MQTT broker did not respond</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/mqttclient.cpp" line="171"/>
+        <location filename="../../core/mqttclient.cpp" line="170"/>
         <source>Lost the connection to the MQTT broker</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/mqttclient.cpp" line="267"/>
+        <location filename="../../core/mqttclient.cpp" line="280"/>
+        <location filename="../../core/mqttclient.cpp" line="353"/>
         <source>The MQTT broker closed the connection</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/mqttclient.cpp" line="289"/>
-        <source>The MQTT broker sent something unexpected</source>
+        <location filename="../../core/mqttclient.cpp" line="333"/>
+        <source>Away from home this needs a client certificate</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../core/mqttclient.cpp" line="308"/>
-        <source>The MQTT broker did not accept the user name or password</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../core/mqttclient.cpp" line="309"/>
-        <source>The MQTT broker did not allow this user to connect</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../core/mqttclient.cpp" line="313"/>
-        <source>The MQTT broker refused the connection (%1)</source>
+        <location filename="../../core/mqttclient.cpp" line="334"/>
+        <source>The server doesn&apos;t accept this client certificate</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../core/mqttclient.cpp" line="336"/>
+        <source>There&apos;s no MQTT broker at this address (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/mqttclient.cpp" line="344"/>
+        <source>The MQTT broker sent something unexpected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/mqttclient.cpp" line="365"/>
+        <source>The MQTT broker did not accept the user name or password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/mqttclient.cpp" line="366"/>
+        <source>The MQTT broker did not allow this user to connect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/mqttclient.cpp" line="370"/>
+        <source>The MQTT broker refused the connection (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/mqttclient.cpp" line="393"/>
         <source>The MQTT broker did not allow this user to subscribe</source>
         <translation type="unfinished"></translation>
     </message>
@@ -636,47 +766,47 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/RoomsPage.qml" line="67"/>
+        <location filename="../qml/pages/RoomsPage.qml" line="68"/>
         <source>Connecting…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/RoomsPage.qml" line="68"/>
+        <location filename="../qml/pages/RoomsPage.qml" line="69"/>
         <source>Reconnecting…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/RoomsPage.qml" line="79"/>
+        <location filename="../qml/pages/RoomsPage.qml" line="80"/>
         <source>Zones</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/RoomsPage.qml" line="79"/>
+        <location filename="../qml/pages/RoomsPage.qml" line="80"/>
         <source>Rooms</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/RoomsPage.qml" line="91"/>
+        <location filename="../qml/pages/RoomsPage.qml" line="92"/>
         <source>Not in a room</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/RoomsPage.qml" line="107"/>
+        <location filename="../qml/pages/RoomsPage.qml" line="108"/>
         <source>No rooms yet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/RoomsPage.qml" line="108"/>
+        <location filename="../qml/pages/RoomsPage.qml" line="109"/>
         <source>Rooms and zones are set up in the Hue app</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/RoomsPage.qml" line="109"/>
+        <location filename="../qml/pages/RoomsPage.qml" line="110"/>
         <source>Rooms and zones come from zigbee2mqtt&apos;s groups</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/RoomsPage.qml" line="115"/>
+        <location filename="../qml/pages/RoomsPage.qml" line="116"/>
         <source>Pull down for settings</source>
         <translation type="unfinished"></translation>
     </message>
@@ -916,23 +1046,23 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="108"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="114"/>
         <source>Bridge</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="121"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="127"/>
         <source>Name</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="126"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="132"/>
         <source>Address</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="65"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="131"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="137"/>
         <source>Status</source>
         <translation type="unfinished"></translation>
     </message>
@@ -953,19 +1083,24 @@
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="69"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="134"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="140"/>
         <source>Connected</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="69"/>
+        <source>Connected, away from home</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="70"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="135"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="141"/>
         <source>Connecting</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="71"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="136"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="142"/>
         <source>Waiting to reconnect</source>
         <translation type="unfinished"></translation>
     </message>
@@ -995,42 +1130,52 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="117"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="104"/>
+        <source>Away from home</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="105"/>
+        <source>Off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="123"/>
         <source>No Hue bridge. It&apos;s optional: Zigbee lights work through MQTT alone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="137"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="143"/>
         <source>Not paired</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="138"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="144"/>
         <source>Certificate changed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="162"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="168"/>
         <source>Connect a bridge</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="167"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="173"/>
         <source>Reconnect</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="172"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="178"/>
         <source>Forget bridge</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="173"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="179"/>
         <source>Forgetting bridge</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="189"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="195"/>
         <source>Forgetting only removes the bridge from this phone. To revoke the app&apos;s access, remove &quot;lampje#sailfishos&quot; in the Hue app.</source>
         <translation type="unfinished"></translation>
     </message>
