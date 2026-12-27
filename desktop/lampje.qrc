@@ -2,6 +2,7 @@
 <RCC version="1.0">
 <!-- The phone's JS helpers and icons are shared, under the paths the QML expects. -->
 <qresource prefix="/">
+    <file>qml/pages/AwayPage.qml</file>
     <file>qml/pages/EditDialog.qml</file>
     <file>qml/pages/LightPage.qml</file>
     <file>qml/pages/MqttDialog.qml</file>

@@ -22,7 +22,8 @@ Kirigami.ScrollablePage {
 
     function mqttStateText(state) {
         switch (state) {
-        case HueClient.MqttConnected: return qsTr("Connected")
+        case HueClient.MqttConnected:
+            return hue.mqttAway ? qsTr("Connected, away from home") : qsTr("Connected")
         case HueClient.MqttConnecting: return qsTr("Connecting")
         case HueClient.MqttReconnecting: return qsTr("Waiting to reconnect")
         case HueClient.MqttRefused: return qsTr("Refused")
@@ -122,6 +123,11 @@ Kirigami.ScrollablePage {
             text: page.mqttStateText(hue.mqttState)
         }
         QQC2.Label {
+            Kirigami.FormData.label: qsTr("Away from home")
+            visible: hue.mqttConfigured
+            text: hue.remoteAddress !== "" ? hue.remoteAddress.replace("wss://", "") : qsTr("Off")
+        }
+        QQC2.Label {
             visible: hue.mqttError !== "" && hue.mqttState !== HueClient.MqttConnected
             Layout.maximumWidth: Kirigami.Units.gridUnit * 20
             wrapMode: Text.Wrap
@@ -133,6 +139,12 @@ Kirigami.ScrollablePage {
                 text: hue.mqttConfigured ? qsTr("Change") : qsTr("Set up")
                 icon.name: "configure"
                 onClicked: applicationWindow().openForm(Qt.resolvedUrl("MqttDialog.qml"))
+            }
+            QQC2.Button {
+                visible: hue.mqttConfigured
+                text: qsTr("Away from home")
+                icon.name: "network-vpn"
+                onClicked: applicationWindow().openForm(Qt.resolvedUrl("AwayPage.qml"))
             }
             QQC2.Button {
                 visible: hue.mqttConfigured

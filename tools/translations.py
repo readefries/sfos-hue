@@ -243,6 +243,13 @@ NL = {
         "Vergeten verwijdert de bridge alleen van deze computer. Om de app de toegang te ontnemen, verwijder je \"%1\" in de Hue-app.",
     "Connect this computer to the same network as your Hue bridge.": "Verbind deze computer met hetzelfde netwerk als je Hue bridge.",
     "Connect": "Verbinden",
+    "Close": "Sluiten",
+    "File": "Bestand",
+    "Choose a file…": "Kies een bestand…",
+    "Certificates (*.p12 *.pfx)": "Certificaten (*.p12 *.pfx)",
+    "Remove certificate": "Certificaat verwijderen",
+    "If your server wants one. The .p12 file can be deleted after importing.":
+        "Als je server erom vraagt. Na het importeren mag het .p12-bestand weg.",
 }
 
 

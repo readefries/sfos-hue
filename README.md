@@ -79,7 +79,7 @@ it has to compile with both (a few `QT_VERSION` checks).
 ## Away from home
 
 Settings, Zigbee, Away from home takes the address of a web server that passes WebSocket on to the
-MQTT broker, and a client certificate if it asks for one. Give the broker a separate listener for
+MQTT broker, and a client certificate if it asks for one (the desktop app has the same). Give the broker a separate listener for
 this that can't do more than the app needs; for Mosquitto:
 
 ```

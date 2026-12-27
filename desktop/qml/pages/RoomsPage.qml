@@ -83,9 +83,10 @@ Kirigami.ScrollablePage {
               ? Kirigami.MessageType.Error : Kirigami.MessageType.Information
         visible: text !== ""
         text: {
+            // Away from home there's no bridge, which is fine as long as the broker is there.
             switch (hue.state) {
-            case HueClient.Connecting: return qsTr("Connecting…")
-            case HueClient.Reconnecting: return hue.lastError || qsTr("Reconnecting…")
+            case HueClient.Connecting: return hue.online ? "" : qsTr("Connecting…")
+            case HueClient.Reconnecting: return hue.online ? "" : hue.lastError || qsTr("Reconnecting…")
             case HueClient.Unauthorized:
             case HueClient.Untrusted: return hue.lastError
             default: return ""
