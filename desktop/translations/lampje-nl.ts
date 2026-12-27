@@ -1074,6 +1074,31 @@
         <source>Set up</source>
         <translation>Instellen</translation>
     </message>
+    <message>
+        <location line="+20" />
+        <source>About</source>
+        <translation>Over</translation>
+    </message>
+    <message>
+        <location line="+3" />
+        <source>Version</source>
+        <translation>Versie</translation>
+    </message>
+    <message>
+        <location line="+4" />
+        <source>License</source>
+        <translation>Licentie</translation>
+    </message>
+    <message>
+        <location line="+3" />
+        <source>Free software under the GNU Affero General Public License, version 3 or later.</source>
+        <translation>Vrije software onder de GNU Affero General Public License, versie 3 of later.</translation>
+    </message>
+    <message>
+        <location line="+3" />
+        <source>Source code</source>
+        <translation>Broncode</translation>
+    </message>
 </context>
 <context>
     <name>SetupPage</name>

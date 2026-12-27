@@ -205,12 +205,12 @@
 <context>
     <name>HueClient</name>
     <message>
-        <location filename="../../core/hueclient.cpp" line="924" />
+        <location filename="../../core/hueclient.cpp" line="926" />
         <source>Set up the broker at home and the address first</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../core/hueclient.cpp" line="932" />
+        <location filename="../../core/hueclient.cpp" line="934" />
         <source>Connected</source>
         <translation type="unfinished" />
     </message>
@@ -321,58 +321,58 @@
 <context>
     <name>MqttClient</name>
     <message>
-        <location filename="../../core/mqttclient.cpp" line="165" />
+        <location filename="../../core/mqttclient.cpp" line="169" />
         <source>The MQTT broker did not respond</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../core/mqttclient.cpp" line="170" />
+        <location filename="../../core/mqttclient.cpp" line="174" />
         <source>Lost the connection to the MQTT broker</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../core/mqttclient.cpp" line="280" />
-        <location filename="../../core/mqttclient.cpp" line="353" />
+        <location filename="../../core/mqttclient.cpp" line="327" />
+        <location filename="../../core/mqttclient.cpp" line="400" />
         <source>The MQTT broker closed the connection</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../core/mqttclient.cpp" line="333" />
+        <location filename="../../core/mqttclient.cpp" line="380" />
         <source>Away from home this needs a client certificate</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../core/mqttclient.cpp" line="334" />
+        <location filename="../../core/mqttclient.cpp" line="381" />
         <source>The server doesn't accept this client certificate</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../core/mqttclient.cpp" line="336" />
+        <location filename="../../core/mqttclient.cpp" line="383" />
         <source>There's no MQTT broker at this address (%1)</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../core/mqttclient.cpp" line="344" />
+        <location filename="../../core/mqttclient.cpp" line="391" />
         <source>The MQTT broker sent something unexpected</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../core/mqttclient.cpp" line="365" />
+        <location filename="../../core/mqttclient.cpp" line="414" />
         <source>The MQTT broker did not accept the user name or password</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../core/mqttclient.cpp" line="366" />
+        <location filename="../../core/mqttclient.cpp" line="415" />
         <source>The MQTT broker did not allow this user to connect</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../core/mqttclient.cpp" line="370" />
+        <location filename="../../core/mqttclient.cpp" line="419" />
         <source>The MQTT broker refused the connection (%1)</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../core/mqttclient.cpp" line="393" />
+        <location filename="../../core/mqttclient.cpp" line="454" />
         <source>The MQTT broker did not allow this user to subscribe</source>
         <translation type="unfinished" />
     </message>
@@ -1166,6 +1166,21 @@
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="195" />
         <source>Forgetting only removes the bridge from this phone. To revoke the app's access, remove "lampje#sailfishos" in the Hue app.</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="199" />
+        <source>About</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="208" />
+        <source>Free software under the GNU Affero General Public License, version 3 or later.</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="226" />
+        <source>Source code</source>
         <translation type="unfinished" />
     </message>
 </context>

@@ -235,7 +235,13 @@ NL = {
     "The server doesn't accept this client certificate": "De server accepteert dit clientcertificaat niet",
     "There's no MQTT broker at this address (%1)": "Op dit adres zit geen MQTT-broker (%1)",
     "Set up the broker at home and the address first": "Stel eerst de broker thuis en het adres in",
+    "About": "Over",
+    "Free software under the GNU Affero General Public License, version 3 or later.":
+        "Vrije software onder de GNU Affero General Public License, versie 3 of later.",
+    "Source code": "Broncode",
     # Only on the desktop.
+    "Version": "Versie",
+    "License": "Licentie",
     "Cancel": "Annuleren",
     "Click to switch to a scene; right-click to change it": "Klik om naar een scène te gaan; rechtsklik om hem te wijzigen",
     "Right-click to change or delete": "Rechtsklik om te wijzigen of te verwijderen",
