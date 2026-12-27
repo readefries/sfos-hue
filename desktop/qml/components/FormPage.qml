@@ -16,6 +16,8 @@ Kirigami.ScrollablePage {
     signal deleteConfirmed()
 
     function accept() {
+        // A SpinBox takes over what was typed only when it loses the focus.
+        elsewhere.forceActiveFocus()
         if (!canAccept)
             return
         accepted()
@@ -44,6 +46,11 @@ Kirigami.ScrollablePage {
             onTriggered: applicationWindow().closeForm()
         }
     ]
+
+    // Not in the page's content, which is the form's own.
+    readonly property Item elsewhere: Item {
+        parent: form
+    }
 
     Kirigami.PromptDialog {
         id: confirm
