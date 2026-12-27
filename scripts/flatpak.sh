@@ -13,8 +13,10 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 work=${XDG_CACHE_HOME:-$HOME/.cache}/lampje-flatpak
 
 # The builder asks the host's flatpak for the SDK with its own sandboxed XDG_DATA_HOME, where no
-# user installation is; FLATPAK_USER_DIR wins over that.
+# user installation is; FLATPAK_USER_DIR wins over that. FLATPAK_BINARY is what the app's menu
+# entry starts: otherwise the builder's own /app/bin/flatpak, which isn't there outside its sandbox.
 flatpak run --env=FLATPAK_USER_DIR="${FLATPAK_USER_DIR:-$HOME/.local/share/flatpak}" \
+    --env=FLATPAK_BINARY="$(command -v flatpak)" \
     --command=flatpak-builder org.flatpak.Builder \
     --user --install --force-clean --ccache \
     --state-dir="$work/state" "$work/build" "$repo/flatpak/nl.readefries.Lampje.yml"

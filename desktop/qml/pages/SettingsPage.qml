@@ -22,7 +22,8 @@ Kirigami.ScrollablePage {
 
     function mqttStateText(state) {
         switch (state) {
-        case HueClient.MqttConnected: return qsTr("Connected")
+        case HueClient.MqttConnected:
+            return hue.mqttAway ? qsTr("Connected, away from home") : qsTr("Connected")
         case HueClient.MqttConnecting: return qsTr("Connecting")
         case HueClient.MqttReconnecting: return qsTr("Waiting to reconnect")
         case HueClient.MqttRefused: return qsTr("Refused")
@@ -122,6 +123,11 @@ Kirigami.ScrollablePage {
             text: page.mqttStateText(hue.mqttState)
         }
         QQC2.Label {
+            Kirigami.FormData.label: qsTr("Away from home")
+            visible: hue.mqttConfigured
+            text: hue.remoteAddress !== "" ? hue.remoteAddress.replace("wss://", "") : qsTr("Off")
+        }
+        QQC2.Label {
             visible: hue.mqttError !== "" && hue.mqttState !== HueClient.MqttConnected
             Layout.maximumWidth: Kirigami.Units.gridUnit * 20
             wrapMode: Text.Wrap
@@ -136,10 +142,35 @@ Kirigami.ScrollablePage {
             }
             QQC2.Button {
                 visible: hue.mqttConfigured
+                text: qsTr("Away from home")
+                icon.name: "network-vpn"
+                onClicked: applicationWindow().openForm(Qt.resolvedUrl("AwayPage.qml"))
+            }
+            QQC2.Button {
+                visible: hue.mqttConfigured
                 text: qsTr("Remove")
                 icon.name: "edit-delete"
                 onClicked: confirmRemoveBroker.open()
             }
+        }
+
+        Kirigami.Separator {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: qsTr("About")
+        }
+        QQC2.Label {
+            Kirigami.FormData.label: qsTr("Version")
+            text: Qt.application.version
+        }
+        QQC2.Label {
+            Kirigami.FormData.label: qsTr("License")
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 20
+            wrapMode: Text.Wrap
+            text: qsTr("Free software under the GNU Affero General Public License, version 3 or later.")
+        }
+        Kirigami.UrlButton {
+            Kirigami.FormData.label: qsTr("Source code")
+            url: "https://github.com/readefries/sfos-hue"
         }
     }
 }
